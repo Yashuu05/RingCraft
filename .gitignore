@@ -2,5 +2,7 @@ node_modules
 dist
 *.local
 .env
-.__pyache__
+.__pycache__
 devenv/
+demo_workspace
+backend\synthetic\__pycache__\

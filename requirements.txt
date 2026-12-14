@@ -1,2 +1,8 @@
 langchain
 langgraph
+fastpai
+dotenv
+ollama
+langchain-ollama
+langchain-google-genai
+langchain-groq
