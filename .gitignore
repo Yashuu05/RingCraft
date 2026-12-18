@@ -5,4 +5,5 @@ dist
 .__pycache__
 devenv/
 demo_workspace
-backend\synthetic\__pycache__\
+backend\synthetic\__pycache__
+.vscode

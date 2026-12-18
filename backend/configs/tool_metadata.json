@@ -1,0 +1,90 @@
+{
+    "tool_1": {
+        "tool_id": "RFD001",
+        "tool_name": "read_folder_dir",
+        "description": "lists all files and folders in given directory path",
+        "parameters": {
+            "path": "path of target directory"
+        },
+        "return": {
+            "dir_lst": "list of all file and folder paths in the target directory"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_2": {
+        "tool_id": "CSF001",
+        "tool_name": "create_single_folder",
+        "description": "create a new folder at the target path",
+        "parameters": {
+            "path": "new directory or path to create"
+        },
+        "return": {
+            "status": "status message indicating success or error"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_3": {
+        "tool_id": "CMF001",
+        "tool_name": "create_multiple_folders",
+        "description": "create multiple subfolders under a base folder",
+        "parameters": {
+            "base_dir": "root directory or main folder",
+            "subfolders": "list of subfolder names to create inside base_dir"
+        },
+        "return": {
+            "status": "status message indicating success or error"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_4": {
+        "tool_id": "CRF001",
+        "tool_name": "create_file",
+        "description": "create and write a new file",
+        "parameters": {
+            "path": "path of the file to create",
+            "content": "optional text content to write into the file"
+        },
+        "return": {
+            "status": "status message indicating success or error"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_5": {
+        "tool_id": "RNF001",
+        "tool_name": "rename_file",
+        "description": "rename an existing file",
+        "parameters": {
+            "src_path": "path of the existing file to rename",
+            "new_name": "new filename"
+        },
+        "return": {
+            "status": "status message indicating success or error"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_6": {
+        "tool_id": "DLF001",
+        "tool_name": "delete_file",
+        "description": "delete an existing file",
+        "parameters": {
+            "path": "path of the file to delete"
+        },
+        "return": {
+            "status": "status message indicating success or error"
+        },
+        "if_need_human_approval": "Yes"
+    },
+    "tool_7": {
+        "tool_id": "ZPF001",
+        "tool_name": "zip_folder",
+        "description": "create a zip archive of a folder",
+        "parameters": {
+            "folder_path": "path of the folder to compress",
+            "output_zip_path": "optional output .zip file path"
+        },
+        "return": {
+            "status": "path to the created zip archive or an error message"
+        },
+        "if_need_human_approval": "No"
+    }
+}
