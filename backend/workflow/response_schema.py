@@ -1,0 +1,95 @@
+from typing import Any, Literal
+from pydantic import BaseModel, Field
+
+
+class ScannerAiResponse(BaseModel):
+    """Structured output returned by the Scanner Agent."""
+
+    project_files: list[str] = Field(
+        default_factory=list,
+        description="List of all file and folder paths discovered in allowed directories",
+    )
+    missing_files: list[str] = Field(
+        default_factory=list,
+        description="List of expected or requested files not found in their nominal locations",
+    )
+    scan_summary: str = Field(
+        default="",
+        description="Plain-language summary of discovered files, missing items, and adapted candidates",
+    )
+
+
+class PlanStep(BaseModel):
+    """A single atomic step in the planner's execution plan."""
+
+    step_id: int = Field(description="1-based sequential identifier for this step")
+    action: Literal[
+        "read_folder_dir",
+        "create_single_folder",
+        "create_multiple_folders",
+        "create_file",
+        "rename_file",
+        "delete_file",
+        "zip_folder",
+    ] = Field(description="Registered tool name to execute for this step")
+    parameters: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Keyword arguments matching the chosen tool's signature",
+    )
+    reasoning: str = Field(description="Why this step is needed to achieve the user's goal")
+    depends_on: list[int] = Field(
+        default_factory=list,
+        description="List of prerequisite step_id integers that must complete before this step",
+    )
+
+
+class PlannerAiResponse(BaseModel):
+    """Structured output returned by the Planner Agent."""
+
+    goal_summary: str = Field(description="Brief one-sentence summary of the objective")
+    steps: list[PlanStep] = Field(
+        default_factory=list,
+        description="Ordered list of atomic steps to execute",
+    )
+
+
+# Backward-compatible alias
+PlannerAgent = PlannerAiResponse
+
+
+class ExecutorAiResponse(BaseModel):
+    """Structured output returned by the Executor Agent."""
+
+    completed_steps: list[int] = Field(
+        default_factory=list,
+        description="List of step_id integers that completed successfully",
+    )
+    execution_logs: list[str] = Field(
+        default_factory=list,
+        description="Plain-language log entry for each step attempted",
+    )
+    archive_path: str = Field(
+        default="",
+        description="Path to the created zip archive if zip_folder was executed, otherwise empty string",
+    )
+    errors: list[str] = Field(
+        default_factory=list,
+        description="List of errors or blocked actions encountered during execution",
+    )
+
+
+class ReportAiResponse(BaseModel):
+    """Structured output returned by the Report Agent."""
+
+    report_path: str = Field(
+        default="",
+        description="Filesystem path where the plain-language Markdown report was saved",
+    )
+    summary_en: str = Field(description="Plain-language summary of the workflow run in English")
+    summary_hi: str = Field(
+        default="",
+        description="Plain-language summary of the workflow run in Hindi",
+    )
+    status: Literal["completed", "completed_with_errors", "failed"] = Field(
+        description="Overall outcome status of the workflow run"
+    )
