@@ -161,6 +161,16 @@ def build_workflow_nodes(
                 {"messages": [HumanMessage(content=prompt)]},
                 config=_agent_config(state, "executor"),
             )
+            if result.get("__interrupt__"):
+                return {
+                    "completed_steps": [],
+                    "archive_path": "",
+                    "status": "awaiting_approval",
+                    "execution_logs": [
+                        "[Executor] Paused: human approval required before executing delete_file."
+                    ],
+                    "errors": [],
+                }
             structured = _extract_structured(result)
             if structured is None:
                 return {
