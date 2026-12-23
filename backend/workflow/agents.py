@@ -7,10 +7,12 @@ if project_root not in sys.path:
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
+from langchain.agents.structured_output import ToolStrategy
 from langchain.agents.middleware import (
     HumanInTheLoopMiddleware,
     ModelCallLimitMiddleware,
     ModelFallbackMiddleware,
+    ModelRetryMiddleware,
     PIIMiddleware,
     ToolRetryMiddleware,
 )
@@ -41,8 +43,8 @@ from backend.workflow.tool_registry import (
 load_dotenv()
 
 # Preferred LLM provider fallback order: groq > gemini > ollama
-GROQ_MODEL = "gpt-oss-120b"
-GEMINI_MODEL = "gemini-3.8-flash"
+GROQ_MODEL = "openai/gpt-oss-120b"
+GEMINI_MODEL = "gemini-3.6-flash"
 OLLAMA_MODEL = "qwen3:8b"
 
 
@@ -54,12 +56,14 @@ class RingflowAgents:
         model: BaseChatModel | str | None = None,
         checkpointer: InMemorySaver | None = None,
         max_tool_retries: int = 3,
-        model_thread_limit: int = 10,
-        model_run_limit: int = 3,
+        max_model_retries: int = 2,
+        model_thread_limit: int = 15,
+        model_run_limit: int = 8,
     ) -> None:
         self.in_memory_saver = checkpointer or InMemorySaver()
         self.model = model
         self.max_tool_retries = max_tool_retries
+        self.max_model_retries = max_model_retries
         self.model_thread_limit = model_thread_limit
         self.model_run_limit = model_run_limit
         self.prompts = SystemInstructions()
@@ -128,6 +132,11 @@ class RingflowAgents:
                 run_limit=self.model_run_limit,
                 exit_behavior="end",
             ),
+            ModelRetryMiddleware(
+                max_retries = self.max_model_retries,
+                backoff_factor=2.0,
+                initial_delay=1.0
+            )
         ]
 
         if include_tool_retry:
@@ -144,7 +153,7 @@ class RingflowAgents:
             model=primary_model,
             tools=[read_folder_dir],
             system_prompt=self.prompts.ScannerAgentPrompt(),
-            response_format=ScannerAiResponse,
+            response_format=ToolStrategy(ScannerAiResponse),
             checkpointer=self.in_memory_saver,
             name="scanner_agent",
             middleware=self._build_common_middlewares(
@@ -159,7 +168,7 @@ class RingflowAgents:
             model=primary_model,
             tools=[],
             system_prompt=self.prompts.PlannerAgentPrompt(),
-            response_format=PlannerAiResponse,
+            response_format=ToolStrategy(PlannerAiResponse),
             checkpointer=self.in_memory_saver,
             name="planner_agent",
             middleware=self._build_common_middlewares(
@@ -197,7 +206,7 @@ class RingflowAgents:
                 zip_folder,
             ],
             system_prompt=self.prompts.ExecutorAgentPrompt(),
-            response_format=ExecutorAiResponse,
+            response_format=ToolStrategy(ExecutorAiResponse),
             checkpointer=self.in_memory_saver,
             name="executor_agent",
             middleware=middlewares,
@@ -209,7 +218,7 @@ class RingflowAgents:
             model=primary_model,
             tools=[create_file],
             system_prompt=self.prompts.ReportAgentPrompt(),
-            response_format=ReportAiResponse,
+            response_format=ToolStrategy(ReportAiResponse),
             checkpointer=self.in_memory_saver,
             name="report_agent",
             middleware=self._build_common_middlewares(

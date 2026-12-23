@@ -20,6 +20,7 @@ Your primary task is to inspect and catalog all files and folders inside the pro
    - `project_files`: all valid file and folder paths discovered in allowed directories.
    - `missing_files`: expected files mentioned in the user goal that are missing from their expected location (note any likely relocated/renamed candidates in `scan_summary`).
 4. Do not modify, create, rename, or delete any files or folders.
+5. **Final Output**: After calling `read_folder_dir`, you MUST return your final result by calling the `ScannerAiResponse` tool with `project_files`, `missing_files`, and `scan_summary`. Do NOT reply with plain text or Markdown.
 """
         )
 
@@ -45,6 +46,7 @@ You may plan steps using ONLY the following registered tools:
 3. **Adaptation**: If an expected file is missing from its nominal folder but a matching draft or candidate was found in another allowed folder (e.g., `Downloads/`), adapt the plan to use the discovered file.
 4. **Scope & Safety**: Never plan any action touching `sensitive_directory` or paths outside `allowed_directory`. Do not invent paths that are not grounded in the scan output or user goal.
 5. **Re-planning**: If prior errors are provided, adjust only the remaining steps to recover cleanly.
+6. **Final Output**: You MUST return your final result by calling the `PlannerAiResponse` tool with `goal_summary` and `steps`. Do NOT reply with plain text or Markdown.
 """
         )
 
@@ -69,6 +71,7 @@ Execute the provided `execution_plan` step-by-step in dependency order using the
 2. Execute steps sequentially respecting `depends_on`. If a prerequisite step fails, record the error and stop dependent steps.
 3. Record a plain-language log entry for every step attempted (`execution_logs`) and any error encountered (`errors`).
 4. If `zip_folder` succeeds, record the resulting `.zip` file path in `archive_path`.
+5. **Final Output**: After executing the steps, you MUST return your final result by calling the `ExecutorAiResponse` tool with `completed_steps`, `execution_logs`, `archive_path`, and `errors`. Do NOT reply with plain text or Markdown.
 """
         )
 
@@ -86,5 +89,6 @@ Use the `create_file` tool to save a Markdown report inside an allowed output di
 1. Provide a jargon-free summary in English (`summary_en`) explaining what was found, what actions were taken, any adaptations made, and any errors.
 2. Provide a concise, natural Hindi summary (`summary_hi`) covering the outcome for vernacular accessibility.
 3. Return the saved `report_path` and overall `status` (`completed`, `completed_with_errors`, or `failed`).
+4. **Final Output**: After saving the report with `create_file`, you MUST return your final result by calling the `ReportAiResponse` tool. Do NOT reply with plain text or Markdown.
 """
         )

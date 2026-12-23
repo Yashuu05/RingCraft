@@ -1,5 +1,6 @@
 import operator
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, Any
+from typing_extensions import TypedDict
 
 
 class WorkflowState(TypedDict, total=False):

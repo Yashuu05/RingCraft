@@ -8,3 +8,4 @@ demo_workspace
 backend\synthetic\__pycache__
 .vscode
 backend\configs\__pycache__
+.langgraph_api
