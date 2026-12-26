@@ -6,3 +6,6 @@ ollama
 langchain-ollama
 langchain-google-genai
 langchain-groq
+langgraph-cli
+langgraph-cli[inmem]
+colorama
