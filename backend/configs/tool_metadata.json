@@ -86,5 +86,18 @@
             "status": "path to the created zip archive or an error message"
         },
         "if_need_human_approval": "No"
+    },
+    "tool_8": {
+        "tool_id": "MVF001",
+        "tool_name": "move_file",
+        "description": "move an existing file from source path to destination path",
+        "parameters": {
+            "src_path": "path of the existing file to move",
+            "dest_path": "destination file path or destination directory path"
+        },
+        "return": {
+            "status": "status message indicating success or error"
+        },
+        "if_need_human_approval": "No"
     }
 }

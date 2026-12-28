@@ -9,8 +9,7 @@ sys.path.append(project_root)
 
 from langchain.tools import tool
 
-
-#@tool("read_folder_dir", description="lists all files or folders in directory")
+@tool("read_folder_dir", description="lists all files or folders in directory")
 def read_folder_dir(path: str) -> list[str]:
     """
     Use this tool to explore all available folders and files in target directory.
@@ -26,7 +25,7 @@ def read_folder_dir(path: str) -> list[str]:
     return sorted(str(entry) for entry in folder_path.rglob("*"))
 
 
-#@tool("create_single_folder", description="create a new folder")
+@tool("create_single_folder", description="create a new folder")
 def create_single_folder(path: str) -> str:
     """
     Use this function to create a single new folder in target path.
@@ -43,7 +42,7 @@ def create_single_folder(path: str) -> str:
         return f"Error creating folder '{path}': {exc}"
 
 
-#@tool("create_multiple_folders", description="Create Multiple Subfolders Under a Base Folder")
+@tool("create_multiple_folders", description="Create Multiple Subfolders Under a Base Folder")
 def create_multiple_folders(base_dir: str, subfolders: list[str]) -> str:
     """
     Use this function to create multiple subfolders inside a main folder.
@@ -65,7 +64,7 @@ def create_multiple_folders(base_dir: str, subfolders: list[str]) -> str:
         return f"Error creating subfolders under '{base_dir}': {exc}"
 
 
-#@tool("create_file", description="create and write a new file")
+@tool("create_file", description="create and write a new file")
 def create_file(path: str, content: str = "") -> str:
     """
     Use this tool to create a new file (e.g. main.txt, src.py, read.md, config.json, settings.yml).
@@ -85,7 +84,7 @@ def create_file(path: str, content: str = "") -> str:
         return f"Error creating file '{path}': {exc}"
 
 
-#@tool("rename_file", description="rename an existing file")
+@tool("rename_file", description="rename an existing file")
 def rename_file(src_path: str, new_name: str) -> str:
     """
     Use this tool to rename an existing file.
@@ -110,7 +109,7 @@ def rename_file(src_path: str, new_name: str) -> str:
         return f"Error renaming file '{src_path}': {exc}"
 
 
-#@tool("delete_file", description="delete an existing file (requires user consent)")
+@tool("delete_file", description="delete an existing file (requires user consent)")
 def delete_file(path: str) -> str:
     """
     Use this tool to delete an existing file. Requires human approval before execution.
@@ -132,7 +131,7 @@ def delete_file(path: str) -> str:
         return f"Error deleting file '{path}': {exc}"
 
 
-#@tool("zip_folder", description="create a zip archive of a folder")
+@tool("zip_folder", description="create a zip archive of a folder")
 def zip_folder(folder_path: str, output_zip_path: str = "") -> str:
     """
     Use this tool to create a zip archive from a target folder.
@@ -160,6 +159,49 @@ def zip_folder(folder_path: str, output_zip_path: str = "") -> str:
         return f"Error creating zip archive for '{folder_path}': {exc}"
 
 
-if __name__ == "__main__":
-    main_path = os.path.join(project_root, "backend")
-    print(read_folder_dir.invoke({"path": main_path}))
+@tool("move_file", description="move an existing file from source path to destination path")
+def move_file(src_path: str, dest_path: str) -> str:
+    """
+    Use this tool to move an existing file from a source path to a destination path.
+    If `dest_path` is an existing directory, the file is moved inside it keeping the original name.
+    Missing parent directories at the destination are created automatically.
+    Parameters:
+        1. src_path: path of the existing file to move
+        2. dest_path: destination file path or destination directory path
+    Returns:
+        str: status message indicating success or error
+    """
+    try:
+        source = Path(src_path)
+        if not source.exists():
+            return f"Error: Source file '{src_path}' does not exist."
+        if not source.is_file():
+            return f"Error: '{src_path}' is not a file."
+
+        destination = Path(dest_path)
+        if destination.exists() and destination.is_dir():
+            target = destination / source.name
+        else:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            target = destination
+
+        if target.exists():
+            return f"Error: Destination file '{target}' already exists."
+
+        moved_path = shutil.move(str(source), str(target))
+        return f"File '{source}' moved to '{moved_path}' successfully."
+    except OSError as exc:
+        return f"Error moving file '{src_path}' to '{dest_path}': {exc}"
+
+
+# registered tools
+tool_inventory = {
+    "read_folder_dir":read_folder_dir,
+    "create_single_folder":create_single_folder,
+    "create_multiple_folders":create_multiple_folders,
+    "create_file":create_file,
+    "rename_file":rename_file,
+    "delete_file":delete_file,
+    "zip_folder":zip_folder,
+    "move_file":move_file
+}

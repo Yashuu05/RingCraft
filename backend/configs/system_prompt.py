@@ -39,6 +39,7 @@ You may plan steps using ONLY the following registered tools:
 - `rename_file(src_path: str, new_name: str)`: Renames an existing file to `new_name` in the same directory.
 - `delete_file(path: str)`: Deletes an existing file.
 - `zip_folder(folder_path: str, output_zip_path: str = "")`: Creates a `.zip` archive of a folder.
+- `move_file(src_path: str, dest_path: str)`: move an existing file from a source path to a destination path
 
 # Planning Rules & Constraints
 1. **Atomicity**: Each step must perform a single, clear tool action.
