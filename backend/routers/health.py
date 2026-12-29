@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from backend.core.config import Settings, get_settings
-from backend.core.lifecycle import get_db
+from backend.core.lifecycle import get_optional_db
 from backend.schemas.health import (
     HealthResponse,
     ProvidersStatusResponse,
@@ -31,7 +31,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
 def get_readiness(
     response: Response,
     settings: Settings = Depends(get_settings),
-    db: Session = Depends(get_db),
+    db: Session | None = Depends(get_optional_db),
 ) -> ReadinessResponse:
     result = evaluate_readiness(settings=settings, db=db)
     if result.status != "ready":

@@ -16,6 +16,14 @@ class CapabilitiesMap(BaseModel):
     workflow_versioning_foundation: CapabilityState
     execution_plan_persistence: CapabilityState
     approval_persistence: CapabilityState
+    local_domain_persistence: CapabilityState
+    local_execution: CapabilityState
+    firebase_authentication: CapabilityState
+    cloud_profiles: CapabilityState
+    cloud_workflow_library: CapabilityState
+    cloud_workflow_versioning: CapabilityState
+    cloud_publication: CapabilityState
+    firebase_storage: CapabilityState
     workflow_creation: CapabilityState
     dry_run: CapabilityState
     workflow_execution: CapabilityState
@@ -28,6 +36,7 @@ class CapabilitiesMap(BaseModel):
 
 class CapabilitiesResponse(BaseModel):
     api_version: str = "v1"
+    app_mode: Literal["LOCAL", "CLOUD", "TEST"] = "LOCAL"
     execution_enabled: bool = False
     capabilities: CapabilitiesMap
     supported_product_languages: list[str]

@@ -50,6 +50,29 @@ class UserProfileRepository:
         stmt = select(UserProfile).order_by(UserProfile.created_at.desc()).limit(limit).offset(offset)
         return list(self.session.scalars(stmt))
 
+    def get_by_firebase_uid(self, firebase_uid: str) -> UserProfile | None:
+        stmt = select(UserProfile).where(UserProfile.firebase_uid == firebase_uid)
+        return self.session.scalar(stmt)
+
+    def link_firebase_uid(
+        self,
+        *,
+        profile_id: str,
+        firebase_uid: str,
+        explicit_consent: bool,
+    ) -> UserProfile:
+        if not explicit_consent:
+            raise ValueError("Explicit user consent is required to link a Firebase account.")
+        profile = self.require_by_id(profile_id)
+        if profile.firebase_uid and profile.firebase_uid != firebase_uid:
+            raise DuplicateEntityError("Local profile is already linked to a different Firebase identity.")
+        existing = self.get_by_firebase_uid(firebase_uid)
+        if existing is not None and existing.id != profile.id:
+            raise DuplicateEntityError("Firebase identity is already linked to another local profile.")
+        profile.firebase_uid = firebase_uid
+        self.session.flush()
+        return profile
+
 
 class EnvironmentBindingRepository:
     def __init__(self, session: Session) -> None:

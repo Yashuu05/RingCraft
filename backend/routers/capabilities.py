@@ -1,4 +1,4 @@
-"""Capability discovery endpoint reflecting actual Phase 03 implementation status."""
+"""Capability discovery endpoint reflecting actual Phase 03B mode & feature status."""
 
 from __future__ import annotations
 
@@ -16,17 +16,29 @@ router = APIRouter()
     summary="Discover implemented API capabilities",
 )
 def get_capabilities(settings: Settings = Depends(get_settings)) -> CapabilitiesResponse:
+    is_local_or_test = settings.APP_MODE in ("LOCAL", "TEST")
+    cloud_ready = settings.FIREBASE_ENABLED and settings.FIREBASE_AUTH_ENABLED and settings.FIREBASE_FIRESTORE_ENABLED
+
     return CapabilitiesResponse(
         api_version="v1",
+        app_mode=settings.APP_MODE,
         execution_enabled=False,
         capabilities=CapabilitiesMap(
-            synthetic_sandbox="available",
-            local_database="available",
-            domain_persistence="available",
+            synthetic_sandbox="available" if is_local_or_test else "disabled",
+            local_database="available" if is_local_or_test else "disabled",
+            domain_persistence="available" if is_local_or_test else "disabled",
             workflow_versioning_foundation="available",
-            execution_plan_persistence="available",
-            approval_persistence="available",
-            workflow_creation="not_available",
+            execution_plan_persistence="available" if is_local_or_test else "disabled",
+            approval_persistence="available" if is_local_or_test else "disabled",
+            local_domain_persistence="available" if is_local_or_test else "disabled",
+            local_execution="disabled",
+            firebase_authentication="available" if (settings.FIREBASE_ENABLED and settings.FIREBASE_AUTH_ENABLED) else "not_available",
+            cloud_profiles="available" if cloud_ready else "not_available",
+            cloud_workflow_library="available" if cloud_ready else "not_available",
+            cloud_workflow_versioning="available" if cloud_ready else "not_available",
+            cloud_publication="disabled",
+            firebase_storage="available" if settings.FIREBASE_STORAGE_ENABLED else "not_available",
+            workflow_creation="available" if cloud_ready else "not_available",
             dry_run="not_available",
             workflow_execution="disabled",
             human_approval="not_available",

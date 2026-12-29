@@ -1,4 +1,4 @@
-"""FastAPI application factory and ASGI entrypoint for RingCraft."""
+"""FastAPI application factory and ASGI entrypoint for RingCraft (LOCAL, CLOUD, TEST)."""
 
 from __future__ import annotations
 
@@ -13,19 +13,19 @@ from backend.core.config import Settings, get_settings
 from backend.core.exceptions import register_exception_handlers
 from backend.core.lifecycle import app_lifespan
 from backend.core.logging import configure_logging, request_id_ctx
-from backend.routers import capabilities, health, sandbox
+from backend.routers import capabilities, cloud, health, sandbox
 
 
 def create_app(settings_override: Settings | None = None) -> FastAPI:
-    """Create and configure the RingCraft FastAPI application."""
+    """Create and configure the RingCraft FastAPI application with mode-gated routing."""
     settings = settings_override or get_settings()
     logger = configure_logging(settings.LOG_LEVEL)
 
     application = FastAPI(
-        title=f"{settings.APP_NAME} Local API",
+        title=f"{settings.APP_NAME} API ({settings.APP_MODE})",
         description=(
-            "Phase 02 local-first FastAPI foundation for RingCraft. "
-            "Workflow execution and Rings integration remain disabled/blocked in this phase."
+            "RingCraft hybrid backend. LOCAL mode serves SQLite + sandbox; "
+            "CLOUD mode serves Firebase Auth + Firestore without local filesystem access."
         ),
         version=settings.APP_VERSION,
         lifespan=app_lifespan,
@@ -43,7 +43,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
         allow_headers=["Content-Type", "X-RingCraft-Token", "Authorization"],
     )
 
@@ -60,7 +60,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             request_id_ctx.reset(token)
         response.headers["X-Request-ID"] = req_id
         logger.info(
-            "method=%s path=%s status=%s duration_ms=%.2f",
+            "mode=%s method=%s path=%s status=%s duration_ms=%.2f",
+            settings.APP_MODE,
             request.method,
             request.url.path,
             response.status_code,
@@ -73,7 +74,11 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     api_prefix = settings.API_PREFIX
     application.include_router(health.router, prefix=api_prefix, tags=["Health"])
     application.include_router(capabilities.router, prefix=api_prefix, tags=["Capabilities"])
-    application.include_router(sandbox.router, prefix=api_prefix)
+    application.include_router(cloud.router, prefix=api_prefix)
+
+    # Local-only routes are omitted completely in CLOUD mode
+    if settings.APP_MODE in ("LOCAL", "TEST"):
+        application.include_router(sandbox.router, prefix=api_prefix)
 
     return application
 

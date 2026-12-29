@@ -34,6 +34,7 @@ class UserProfileRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    firebase_uid: str | None = None
     display_name: str
     preferred_language: str
     timezone: str

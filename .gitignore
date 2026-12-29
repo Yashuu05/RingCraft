@@ -17,3 +17,6 @@ runtime_data/
 .pytest_cache/
 .vscode
 .langgraph_api
+*firebase-adminsdk*.json
+serviceAccountKey.json
+Service key.json

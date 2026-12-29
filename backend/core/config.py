@@ -1,4 +1,4 @@
-"""Centralised Pydantic Settings configuration for RingCraft."""
+"""Centralised Pydantic Settings configuration for RingCraft (LOCAL, CLOUD, and TEST modes)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,10 +21,11 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    # Application
+    # Application & Mode
     APP_NAME: str = "RingCraft"
     APP_VERSION: str = "0.2.0"
     APP_ENV: Literal["development", "testing", "production"] = "development"
+    APP_MODE: Literal["LOCAL", "CLOUD", "TEST"] = "LOCAL"
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
@@ -42,7 +43,7 @@ class Settings(BaseSettings):
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32))
     )
 
-    # Storage & Database
+    # Local Storage & SQLite Database
     DATA_DIR: Path = Path("runtime_data")
     DATABASE_URL: str = "sqlite:///./runtime_data/ringcraft.db"
     SANDBOX_ROOT: Path = Path("runtime_data/sandboxes")
@@ -59,6 +60,17 @@ class Settings(BaseSettings):
 
     # Official Rings Integration (disabled until official runtime/SDK is verified)
     RINGS_ENABLED: bool = False
+
+    # Firebase Cloud Infrastructure (disabled by default for offline LOCAL mode)
+    FIREBASE_ENABLED: bool = False
+    FIREBASE_PROJECT_ID: str | None = None
+    FIREBASE_AUTH_ENABLED: bool = False
+    FIREBASE_FIRESTORE_ENABLED: bool = False
+    FIREBASE_STORAGE_ENABLED: bool = False
+    FIREBASE_STORAGE_BUCKET: str | None = None
+    GOOGLE_APPLICATION_CREDENTIALS: SecretStr | None = None
+    FIRESTORE_EMULATOR_HOST: str | None = None
+    FIREBASE_AUTH_EMULATOR_HOST: str | None = None
 
     @field_validator("API_PREFIX")
     @classmethod
@@ -88,10 +100,24 @@ class Settings(BaseSettings):
             return SecretStr(secrets.token_urlsafe(32))
         return value
 
-    @field_validator("RINGS_ENABLED")
-    @classmethod
-    def _guard_rings_flag(cls, value: bool) -> bool:
-        return bool(value)
+    @model_validator(mode="after")
+    def _validate_mode_and_firebase(self) -> "Settings":
+        if self.APP_MODE == "CLOUD":
+            if self.FIRESTORE_EMULATOR_HOST or self.FIREBASE_AUTH_EMULATOR_HOST:
+                raise ValueError("Firebase emulator hosts are forbidden in CLOUD mode.")
+            if not self.FIREBASE_ENABLED:
+                raise ValueError("FIREBASE_ENABLED must be true in CLOUD mode.")
+            if not (self.FIREBASE_PROJECT_ID and self.FIREBASE_PROJECT_ID.strip()):
+                raise ValueError("FIREBASE_PROJECT_ID is required in CLOUD mode.")
+            if not self.FIREBASE_AUTH_ENABLED or not self.FIREBASE_FIRESTORE_ENABLED:
+                raise ValueError("FIREBASE_AUTH_ENABLED and FIREBASE_FIRESTORE_ENABLED are required in CLOUD mode.")
+
+        if self.FIREBASE_STORAGE_ENABLED and not (
+            self.FIREBASE_STORAGE_BUCKET and self.FIREBASE_STORAGE_BUCKET.strip()
+        ):
+            raise ValueError("FIREBASE_STORAGE_BUCKET is required when FIREBASE_STORAGE_ENABLED is true.")
+
+        return self
 
     @property
     def has_groq_key(self) -> bool:

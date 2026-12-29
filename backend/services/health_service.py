@@ -1,4 +1,4 @@
-"""Health, readiness (with Alembic schema inspection), and safe LLM provider inspection."""
+"""Health, readiness (LOCAL SQLite + CLOUD Firebase), and safe LLM provider inspection."""
 
 from __future__ import annotations
 
@@ -58,27 +58,46 @@ def _inspect_schema_status(db: Session) -> tuple[SchemaStatus, str | None, str |
     return "current", current_rev, expected_head
 
 
-def evaluate_readiness(settings: Settings, db: Session) -> ReadinessResponse:
-    """Check DB connectivity, Alembic schema revision, configuration validity, and runtime storage."""
+def evaluate_readiness(settings: Settings, db: Session | None) -> ReadinessResponse:
+    """Check readiness according to APP_MODE (LOCAL/TEST -> SQLite+Alembic; CLOUD -> Firebase)."""
+    config_ok = bool(settings.APP_NAME and settings.API_PREFIX)
+
+    if settings.APP_MODE == "CLOUD":
+        fb_ok = bool(
+            settings.FIREBASE_ENABLED
+            and settings.FIREBASE_PROJECT_ID
+            and settings.FIREBASE_AUTH_ENABLED
+            and settings.FIREBASE_FIRESTORE_ENABLED
+        )
+        checks = ReadinessChecks(
+            database="unavailable",
+            configuration="valid" if config_ok else "invalid",
+            runtime_storage="unavailable",
+            schema_status="unknown",
+        )
+        return ReadinessResponse(
+            status="ready" if (config_ok and fb_ok) else "not_ready",
+            checks=checks,
+        )
+
     db_ok = False
     schema_status: SchemaStatus = "unknown"
     current_rev: str | None = None
     expected_rev: str | None = None
     migration_hint: str | None = None
 
-    try:
-        db_ok = check_database_connectivity(db)
-        if db_ok:
-            schema_status, current_rev, expected_rev = _inspect_schema_status(db)
-    except Exception:
-        db_ok = False
+    if db is not None:
+        try:
+            db_ok = check_database_connectivity(db)
+            if db_ok:
+                schema_status, current_rev, expected_rev = _inspect_schema_status(db)
+        except Exception:
+            db_ok = False
 
     if db_ok and schema_status != "current":
         migration_hint = "Run: python -m alembic upgrade head"
 
     storage_ok = settings.DATA_DIR.exists() and settings.SANDBOX_ROOT.exists()
-    config_ok = bool(settings.APP_NAME and settings.API_PREFIX)
-
     checks = ReadinessChecks(
         database="available" if db_ok else "unavailable",
         configuration="valid" if config_ok else "invalid",
