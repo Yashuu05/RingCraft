@@ -1,0 +1,201 @@
+"""Canonical domain enumerations for RingCraft persistence and state machines."""
+
+from __future__ import annotations
+
+from enum import Enum
+
+
+class StrEnum(str, Enum):
+    """Python 3.11+ compatible string enum."""
+
+    def __str__(self) -> str:
+        return self.value
+
+
+class ProfileStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    DISABLED = "DISABLED"
+
+
+class BindingResourceType(StrEnum):
+    DIRECTORY = "DIRECTORY"
+    FILE = "FILE"
+    APPLICATION = "APPLICATION"
+    OTHER = "OTHER"
+
+
+class BindingVerificationStatus(StrEnum):
+    UNVERIFIED = "UNVERIFIED"
+    VERIFIED = "VERIFIED"
+    MISSING = "MISSING"
+    INVALID = "INVALID"
+
+
+class WorkflowSource(StrEnum):
+    USER_CREATED = "USER_CREATED"
+    IMPORTED = "IMPORTED"
+    TEMPLATE = "TEMPLATE"
+
+
+class WorkflowStatus(StrEnum):
+    DRAFT = "DRAFT"
+    ACTIVE = "ACTIVE"
+    ARCHIVED = "ARCHIVED"
+
+
+class PackageValidationStatus(StrEnum):
+    PENDING_VALIDATION = "PENDING_VALIDATION"
+    VALIDATED = "VALIDATED"
+    REJECTED = "REJECTED"
+    UNSUPPORTED = "UNSUPPORTED"
+
+
+class PermissionOperation(StrEnum):
+    READ = "READ"
+    CREATE = "CREATE"
+    WRITE = "WRITE"
+    COPY = "COPY"
+    MOVE = "MOVE"
+    RENAME = "RENAME"
+    DELETE = "DELETE"
+    ARCHIVE = "ARCHIVE"
+    APPLICATION_ACTION = "APPLICATION_ACTION"
+
+
+class RiskLevel(StrEnum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+
+class PermissionGrantStatus(StrEnum):
+    PENDING = "PENDING"
+    GRANTED = "GRANTED"
+    DENIED = "DENIED"
+    REVOKED = "REVOKED"
+    EXPIRED = "EXPIRED"
+
+
+class ExecutionPlanStatus(StrEnum):
+    DRAFT = "DRAFT"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    SUPERSEDED = "SUPERSEDED"
+    EXPIRED = "EXPIRED"
+
+
+class WorkflowRunStatus(StrEnum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    AWAITING_APPROVAL = "AWAITING_APPROVAL"
+    CANCELLATION_REQUESTED = "CANCELLATION_REQUESTED"
+    COMPLETED = "COMPLETED"
+    COMPLETED_WITH_ERRORS = "COMPLETED_WITH_ERRORS"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+    ROLLBACK_PENDING = "ROLLBACK_PENDING"
+    ROLLING_BACK = "ROLLING_BACK"
+    ROLLED_BACK = "ROLLED_BACK"
+    ROLLBACK_FAILED = "ROLLBACK_FAILED"
+
+
+# Explicit mapping from existing LangGraph WorkflowState.status strings to canonical enum
+LANGGRAPH_STATUS_MAP: dict[str, WorkflowRunStatus] = {
+    "awaiting_approval": WorkflowRunStatus.AWAITING_APPROVAL,
+    "completed": WorkflowRunStatus.COMPLETED,
+    "completed_with_errors": WorkflowRunStatus.COMPLETED_WITH_ERRORS,
+    "failed": WorkflowRunStatus.FAILED,
+}
+
+
+class StepExecutionStatus(StrEnum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    AWAITING_APPROVAL = "AWAITING_APPROVAL"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+    BLOCKED = "BLOCKED"
+    CANCELLED = "CANCELLED"
+    ROLLED_BACK = "ROLLED_BACK"
+
+
+class VerificationStatus(StrEnum):
+    UNVERIFIED = "UNVERIFIED"
+    VERIFIED = "VERIFIED"
+    FAILED = "FAILED"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+
+
+class ApprovalType(StrEnum):
+    PLAN_APPROVAL = "PLAN_APPROVAL"
+    DESTRUCTIVE_ACTION = "DESTRUCTIVE_ACTION"
+    OVERWRITE_ACTION = "OVERWRITE_ACTION"
+    EXTERNAL_COMMUNICATION = "EXTERNAL_COMMUNICATION"
+
+
+class HITLApprovalStatus(StrEnum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
+
+
+class AuditEventType(StrEnum):
+    WORKFLOW_CREATED = "WORKFLOW_CREATED"
+    WORKFLOW_VERSION_CREATED = "WORKFLOW_VERSION_CREATED"
+    PLAN_CREATED = "PLAN_CREATED"
+    PLAN_SUPERSEDED = "PLAN_SUPERSEDED"
+    PERMISSION_REQUESTED = "PERMISSION_REQUESTED"
+    PERMISSION_GRANTED = "PERMISSION_GRANTED"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    PERMISSION_REVOKED = "PERMISSION_REVOKED"
+    RUN_STARTED = "RUN_STARTED"
+    STEP_STARTED = "STEP_STARTED"
+    STEP_COMPLETED = "STEP_COMPLETED"
+    STEP_FAILED = "STEP_FAILED"
+    APPROVAL_REQUESTED = "APPROVAL_REQUESTED"
+    APPROVAL_DECIDED = "APPROVAL_DECIDED"
+    POLICY_BLOCKED = "POLICY_BLOCKED"
+    VERIFICATION_COMPLETED = "VERIFICATION_COMPLETED"
+    ROLLBACK_STARTED = "ROLLBACK_STARTED"
+    ROLLBACK_COMPLETED = "ROLLBACK_COMPLETED"
+
+
+class AuditSeverity(StrEnum):
+    INFO = "INFO"
+    WARNING = "WARNING"
+    ERROR = "ERROR"
+    CRITICAL = "CRITICAL"
+
+
+class ArtifactType(StrEnum):
+    SUBMISSION_ZIP = "SUBMISSION_ZIP"
+    REPORT_MARKDOWN = "REPORT_MARKDOWN"
+    DOCUMENT = "DOCUMENT"
+    VERIFICATION_EVIDENCE = "VERIFICATION_EVIDENCE"
+    OTHER = "OTHER"
+
+
+class TransactionJournalStatus(StrEnum):
+    PREPARED = "PREPARED"
+    APPLIED = "APPLIED"
+    FAILED = "FAILED"
+    REVERTED = "REVERTED"
+    REVERT_FAILED = "REVERT_FAILED"
+
+
+class RollbackSnapshotStatus(StrEnum):
+    CAPTURED = "CAPTURED"
+    RESTORED = "RESTORED"
+    RESTORE_FAILED = "RESTORE_FAILED"
+    NON_REVERSIBLE = "NON_REVERSIBLE"
+
+
+class SnapshotType(StrEnum):
+    PRE_MUTATION_BACKUP = "PRE_MUTATION_BACKUP"
+    EXISTENCE_MARKER = "EXISTENCE_MARKER"
+    NON_REVERSIBLE = "NON_REVERSIBLE"

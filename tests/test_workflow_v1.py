@@ -52,7 +52,7 @@ class _StubAgentsFactory(RingflowAgents):
         def _run(inputs, config):
             if self.should_fail_scanner:
                 raise RuntimeError("Simulated scanner failure")
-            discovered = read_folder_dir(str(self.sandbox_dir))
+            discovered = read_folder_dir.invoke({"path": str(self.sandbox_dir)})
             return {
                 "structured_response": ScannerAiResponse(
                     project_files=discovered,
@@ -91,9 +91,11 @@ class _StubAgentsFactory(RingflowAgents):
         def _run(inputs, config):
             projects_dir = self.sandbox_dir / "Projects" / "Week4_Project"
             submissions_zip = self.sandbox_dir / "Submissions" / "Week4_Submission.zip"
-            zip_msg = zip_folder(
-                folder_path=str(projects_dir),
-                output_zip_path=str(submissions_zip),
+            zip_msg = zip_folder.invoke(
+                {
+                    "folder_path": str(projects_dir),
+                    "output_zip_path": str(submissions_zip),
+                }
             )
             return {
                 "structured_response": ExecutorAiResponse(
@@ -114,7 +116,7 @@ class _StubAgentsFactory(RingflowAgents):
                 "- Status: completed\n"
                 "- Archive: Week4_Submission.zip\n"
             )
-            create_file(path=str(report_file), content=report_content)
+            create_file.invoke({"path": str(report_file), "content": report_content})
             return {
                 "structured_response": ReportAiResponse(
                     report_path=str(report_file),

@@ -1,0 +1,1837 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RingCraft API (CLOUD)",
+    "description": "RingCraft hybrid backend. LOCAL mode serves SQLite + sandbox; CLOUD mode serves Firebase Auth + Firestore without local filesystem access.",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness check",
+        "operationId": "get_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness check",
+        "operationId": "get_readiness_api_v1_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/providers": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "LLM provider configuration & dependency status",
+        "operationId": "get_providers_api_v1_health_providers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvidersStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/version": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Application & API version",
+        "operationId": "get_version_api_v1_version_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/capabilities": {
+      "get": {
+        "tags": [
+          "Capabilities"
+        ],
+        "summary": "Discover implemented API capabilities",
+        "operationId": "get_capabilities_api_v1_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/status": {
+      "get": {
+        "tags": [
+          "Cloud"
+        ],
+        "summary": "Get Cloud Status",
+        "operationId": "get_cloud_status_api_v1_cloud_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/bootstrap": {
+      "post": {
+        "tags": [
+          "Cloud Auth"
+        ],
+        "summary": "Bootstrap Cloud Profile",
+        "operationId": "bootstrap_cloud_profile_api_v1_auth_bootstrap_post",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudProfileRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Cloud Auth"
+        ],
+        "summary": "Get My Cloud Profile",
+        "operationId": "get_my_cloud_profile_api_v1_auth_me_get",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudProfileRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me/preferences": {
+      "patch": {
+        "tags": [
+          "Cloud Auth"
+        ],
+        "summary": "Update My Cloud Preferences",
+        "operationId": "update_my_cloud_preferences_api_v1_auth_me_preferences_patch",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudProfileRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/workflows": {
+      "post": {
+        "tags": [
+          "Cloud Workflows"
+        ],
+        "summary": "Create Cloud Workflow",
+        "operationId": "create_cloud_workflow_api_v1_cloud_workflows_post",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudWorkflowCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Cloud Workflows"
+        ],
+        "summary": "List Cloud Workflows",
+        "operationId": "list_cloud_workflows_api_v1_cloud_workflows_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CloudWorkflowRead"
+                  },
+                  "title": "Response List Cloud Workflows Api V1 Cloud Workflows Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/workflows/{workflow_id}": {
+      "get": {
+        "tags": [
+          "Cloud Workflows"
+        ],
+        "summary": "Get Cloud Workflow",
+        "operationId": "get_cloud_workflow_api_v1_cloud_workflows__workflow_id__get",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/workflows/{workflow_id}/versions": {
+      "post": {
+        "tags": [
+          "Cloud Workflows"
+        ],
+        "summary": "Create Cloud Workflow Version",
+        "operationId": "create_cloud_workflow_version_api_v1_cloud_workflows__workflow_id__versions_post",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudWorkflowVersionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowVersionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Cloud Workflows"
+        ],
+        "summary": "List Cloud Workflow Versions",
+        "operationId": "list_cloud_workflow_versions_api_v1_cloud_workflows__workflow_id__versions_get",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CloudWorkflowVersionRead"
+                  },
+                  "title": "Response List Cloud Workflow Versions Api V1 Cloud Workflows  Workflow Id  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/workflows/{workflow_id}/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "Cloud Workflows"
+        ],
+        "summary": "Get Cloud Workflow Version",
+        "operationId": "get_cloud_workflow_version_api_v1_cloud_workflows__workflow_id__versions__version_id__get",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowVersionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CapabilitiesMap": {
+        "properties": {
+          "synthetic_sandbox": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Synthetic Sandbox"
+          },
+          "local_database": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Local Database"
+          },
+          "domain_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Domain Persistence"
+          },
+          "workflow_versioning_foundation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Workflow Versioning Foundation"
+          },
+          "execution_plan_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Execution Plan Persistence"
+          },
+          "approval_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Approval Persistence"
+          },
+          "local_domain_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Local Domain Persistence"
+          },
+          "local_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Local Execution"
+          },
+          "deterministic_policy_engine": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Deterministic Policy Engine"
+          },
+          "filesystem_scope_validation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Filesystem Scope Validation"
+          },
+          "permission_evaluation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Permission Evaluation"
+          },
+          "plan_integrity_validation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Plan Integrity Validation"
+          },
+          "approval_policy_evaluation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Approval Policy Evaluation"
+          },
+          "guarded_tool_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Guarded Tool Execution"
+          },
+          "rollback_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Rollback Execution"
+          },
+          "firebase_authentication": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Firebase Authentication"
+          },
+          "cloud_profiles": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Cloud Profiles"
+          },
+          "cloud_workflow_library": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Cloud Workflow Library"
+          },
+          "cloud_workflow_versioning": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Cloud Workflow Versioning"
+          },
+          "cloud_publication": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Cloud Publication"
+          },
+          "firebase_storage": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Firebase Storage"
+          },
+          "workflow_creation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Workflow Creation"
+          },
+          "dry_run": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Dry Run"
+          },
+          "workflow_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Workflow Execution"
+          },
+          "human_approval": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Human Approval"
+          },
+          "rollback": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Rollback"
+          },
+          "package_import": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Package Import"
+          },
+          "package_export": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Package Export"
+          },
+          "rings_integration": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Rings Integration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "synthetic_sandbox",
+          "local_database",
+          "domain_persistence",
+          "workflow_versioning_foundation",
+          "execution_plan_persistence",
+          "approval_persistence",
+          "local_domain_persistence",
+          "local_execution",
+          "deterministic_policy_engine",
+          "filesystem_scope_validation",
+          "permission_evaluation",
+          "plan_integrity_validation",
+          "approval_policy_evaluation",
+          "guarded_tool_execution",
+          "rollback_execution",
+          "firebase_authentication",
+          "cloud_profiles",
+          "cloud_workflow_library",
+          "cloud_workflow_versioning",
+          "cloud_publication",
+          "firebase_storage",
+          "workflow_creation",
+          "dry_run",
+          "workflow_execution",
+          "human_approval",
+          "rollback",
+          "package_import",
+          "package_export",
+          "rings_integration"
+        ],
+        "title": "CapabilitiesMap"
+      },
+      "CapabilitiesResponse": {
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "default": "v1"
+          },
+          "app_mode": {
+            "type": "string",
+            "enum": [
+              "LOCAL",
+              "CLOUD",
+              "TEST"
+            ],
+            "title": "App Mode",
+            "default": "LOCAL"
+          },
+          "execution_enabled": {
+            "type": "boolean",
+            "title": "Execution Enabled",
+            "default": false
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/CapabilitiesMap"
+          },
+          "supported_product_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Product Languages"
+          },
+          "implemented_api_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Implemented Api Languages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capabilities",
+          "supported_product_languages",
+          "implemented_api_languages"
+        ],
+        "title": "CapabilitiesResponse"
+      },
+      "CloudPreferences": {
+        "properties": {
+          "preferred_language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "title": "Preferred Language",
+            "default": "en"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "title": "Theme",
+            "default": "system"
+          },
+          "output_naming_preference": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Output Naming Preference",
+            "default": "snake_case"
+          },
+          "workflow_category_preference": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Workflow Category Preference",
+            "default": "general"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CloudPreferences"
+      },
+      "CloudProfileRead": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "preferred_language": {
+            "type": "string",
+            "title": "Preferred Language",
+            "default": "en"
+          },
+          "account_status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ],
+            "title": "Account Status",
+            "default": "ACTIVE"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/CloudPreferences"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0.0"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "display_name",
+          "preferences"
+        ],
+        "title": "CloudProfileRead"
+      },
+      "CloudProfileUpdate": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CloudPreferences"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CloudProfileUpdate"
+      },
+      "CloudStatusResponse": {
+        "properties": {
+          "app_mode": {
+            "type": "string",
+            "enum": [
+              "LOCAL",
+              "CLOUD",
+              "TEST"
+            ],
+            "title": "App Mode"
+          },
+          "sdk_installed": {
+            "type": "boolean",
+            "title": "Sdk Installed"
+          },
+          "firebase_enabled": {
+            "type": "boolean",
+            "title": "Firebase Enabled"
+          },
+          "project_id_configured": {
+            "type": "boolean",
+            "title": "Project Id Configured"
+          },
+          "app_initialized": {
+            "type": "boolean",
+            "title": "App Initialized"
+          },
+          "auth_enabled": {
+            "type": "boolean",
+            "title": "Auth Enabled"
+          },
+          "firestore_enabled": {
+            "type": "boolean",
+            "title": "Firestore Enabled"
+          },
+          "storage_enabled": {
+            "type": "boolean",
+            "title": "Storage Enabled"
+          },
+          "auth_verification_status": {
+            "type": "string",
+            "title": "Auth Verification Status"
+          },
+          "firestore_verification_status": {
+            "type": "string",
+            "title": "Firestore Verification Status"
+          },
+          "storage_verification_status": {
+            "type": "string",
+            "title": "Storage Verification Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_mode",
+          "sdk_installed",
+          "firebase_enabled",
+          "project_id_configured",
+          "app_initialized",
+          "auth_enabled",
+          "firestore_enabled",
+          "storage_enabled",
+          "auth_verification_status",
+          "firestore_verification_status",
+          "storage_verification_status"
+        ],
+        "title": "CloudStatusResponse"
+      },
+      "CloudWorkflowCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Category",
+            "default": "general"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CloudWorkflowCreate"
+      },
+      "CloudWorkflowRead": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "owner_uid": {
+            "type": "string",
+            "title": "Owner Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PRIVATE",
+              "PUBLIC"
+            ],
+            "title": "Visibility",
+            "default": "PRIVATE"
+          },
+          "publication_status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ],
+            "title": "Publication Status",
+            "default": "DRAFT"
+          },
+          "latest_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version Id"
+          },
+          "latest_version_number": {
+            "type": "integer",
+            "title": "Latest Version Number",
+            "default": 0
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0.0"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "owner_uid",
+          "name",
+          "description",
+          "category"
+        ],
+        "title": "CloudWorkflowRead"
+      },
+      "CloudWorkflowVersionCreate": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0.0",
+            "title": "Schema Version",
+            "default": "1.0.0"
+          },
+          "portable_definition": {
+            "$ref": "#/components/schemas/PortableWorkflowDefinition"
+          },
+          "permission_manifest": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Permission Manifest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "portable_definition"
+        ],
+        "title": "CloudWorkflowVersionCreate"
+      },
+      "CloudWorkflowVersionRead": {
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          },
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "version_number": {
+            "type": "integer",
+            "title": "Version Number"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version"
+          },
+          "portable_definition": {
+            "$ref": "#/components/schemas/PortableWorkflowDefinition"
+          },
+          "permission_manifest": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Permission Manifest"
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash"
+          },
+          "created_by_uid": {
+            "type": "string",
+            "title": "Created By Uid"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_id",
+          "workflow_id",
+          "version_number",
+          "schema_version",
+          "portable_definition",
+          "permission_manifest",
+          "content_hash",
+          "created_by_uid"
+        ],
+        "title": "CloudWorkflowVersionRead"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "version"
+        ],
+        "title": "HealthResponse"
+      },
+      "PortableWorkflowDefinition": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Schema Version",
+            "default": "1.0.0"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "general"
+          },
+          "goal_template": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Goal Template"
+          },
+          "required_binding_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Binding Keys"
+          },
+          "steps_template": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Steps Template"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Input Schema"
+          },
+          "output_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Output Schema"
+          },
+          "permission_manifest": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Permission Manifest"
+          },
+          "supported_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Languages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "goal_template"
+        ],
+        "title": "PortableWorkflowDefinition",
+        "description": "Internal RingCraft portable workflow contract (excludes local paths, tokens, and grants)."
+      },
+      "ProviderStatusItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "groq",
+              "gemini",
+              "ollama"
+            ],
+            "title": "Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "dependency_available": {
+            "type": "boolean",
+            "title": "Dependency Available"
+          },
+          "reachable": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Reachable",
+            "default": "not_checked"
+          },
+          "authentication_verified": {
+            "type": "string",
+            "const": "not_verified",
+            "title": "Authentication Verified",
+            "default": "not_verified"
+          },
+          "model_compatibility_verified": {
+            "type": "string",
+            "const": "not_verified",
+            "title": "Model Compatibility Verified",
+            "default": "not_verified"
+          },
+          "verification_status": {
+            "type": "string",
+            "const": "not_verified",
+            "title": "Verification Status",
+            "default": "not_verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "model",
+          "configured",
+          "dependency_available"
+        ],
+        "title": "ProviderStatusItem"
+      },
+      "ProvidersStatusResponse": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatusItem"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers"
+        ],
+        "title": "ProvidersStatusResponse"
+      },
+      "ReadinessChecks": {
+        "properties": {
+          "database": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Database"
+          },
+          "configuration": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "invalid"
+            ],
+            "title": "Configuration"
+          },
+          "runtime_storage": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Runtime Storage"
+          },
+          "schema_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "migration_required",
+              "uninitialized",
+              "incompatible",
+              "unknown"
+            ],
+            "title": "Schema Status",
+            "default": "unknown"
+          },
+          "migration_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Revision"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "database",
+          "configuration",
+          "runtime_storage"
+        ],
+        "title": "ReadinessChecks"
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/ReadinessChecks"
+          },
+          "migration_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "ReadinessResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VersionResponse": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "default": "v1"
+          },
+          "rings_enabled": {
+            "type": "boolean",
+            "title": "Rings Enabled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "version"
+        ],
+        "title": "VersionResponse"
+      }
+    }
+  }
+}
