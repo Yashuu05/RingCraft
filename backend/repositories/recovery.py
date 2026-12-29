@@ -1,4 +1,4 @@
-"""Repositories for TransactionJournalEntry and RollbackSnapshot metadata."""
+"""Repositories for TransactionJournalEntry and RollbackSnapshot."""
 
 from __future__ import annotations
 
@@ -10,7 +10,13 @@ from backend.domain.enums import (
     SnapshotType,
     TransactionJournalStatus,
 )
-from backend.domain.identifiers import new_uuid
+from backend.domain.exceptions import EntityNotFoundError
+from backend.domain.identifiers import new_uuid, utc_now
+from backend.domain.transitions import (
+    ROLLBACK_SNAPSHOT_TRANSITIONS,
+    TRANSACTION_JOURNAL_TRANSITIONS,
+    validate_transition,
+)
 from backend.models.rollback_snapshot import RollbackSnapshot
 from backend.models.transaction_journal import TransactionJournalEntry
 
@@ -55,11 +61,47 @@ class TransactionJournalRepository:
         self.session.flush()
         return entry
 
+    def get_by_id(self, entry_id: str) -> TransactionJournalEntry | None:
+        return self.session.get(TransactionJournalEntry, entry_id)
+
+    def transition_status(
+        self,
+        entry_id: str,
+        target: TransactionJournalStatus,
+        *,
+        postcondition_metadata: dict | None = None,
+    ) -> TransactionJournalEntry:
+        entry = self.get_by_id(entry_id)
+        if entry is None:
+            raise EntityNotFoundError(f"TransactionJournalEntry '{entry_id}' not found.")
+        current = TransactionJournalStatus(entry.status)
+        validated = validate_transition(
+            "TransactionJournalEntry", current, target, TRANSACTION_JOURNAL_TRANSITIONS
+        )
+        entry.status = validated.value
+        now = utc_now()
+        if validated == TransactionJournalStatus.APPLIED and entry.applied_at is None:
+            entry.applied_at = now
+        elif validated == TransactionJournalStatus.REVERTED and entry.reverted_at is None:
+            entry.reverted_at = now
+        if postcondition_metadata is not None:
+            entry.postcondition_metadata = postcondition_metadata
+        self.session.flush()
+        return entry
+
     def list_by_run(self, workflow_run_id: str) -> list[TransactionJournalEntry]:
         stmt = (
             select(TransactionJournalEntry)
             .where(TransactionJournalEntry.workflow_run_id == workflow_run_id)
             .order_by(TransactionJournalEntry.sequence_number.asc())
+        )
+        return list(self.session.scalars(stmt))
+
+    def list_reversible_desc(self, workflow_run_id: str) -> list[TransactionJournalEntry]:
+        stmt = (
+            select(TransactionJournalEntry)
+            .where(TransactionJournalEntry.workflow_run_id == workflow_run_id)
+            .order_by(TransactionJournalEntry.sequence_number.desc())
         )
         return list(self.session.scalars(stmt))
 
@@ -94,6 +136,30 @@ class RollbackSnapshotRepository:
             status=status.value,
         )
         self.session.add(snap)
+        self.session.flush()
+        return snap
+
+    def get_by_journal_entry(self, journal_entry_id: str) -> list[RollbackSnapshot]:
+        stmt = select(RollbackSnapshot).where(
+            RollbackSnapshot.journal_entry_id == journal_entry_id
+        )
+        return list(self.session.scalars(stmt))
+
+    def transition_status(
+        self,
+        snapshot_id: str,
+        target: RollbackSnapshotStatus,
+    ) -> RollbackSnapshot:
+        snap = self.session.get(RollbackSnapshot, snapshot_id)
+        if snap is None:
+            raise EntityNotFoundError(f"RollbackSnapshot '{snapshot_id}' not found.")
+        current = RollbackSnapshotStatus(snap.status)
+        validated = validate_transition(
+            "RollbackSnapshot", current, target, ROLLBACK_SNAPSHOT_TRANSITIONS
+        )
+        snap.status = validated.value
+        if validated == RollbackSnapshotStatus.RESTORED and snap.restored_at is None:
+            snap.restored_at = utc_now()
         self.session.flush()
         return snap
 

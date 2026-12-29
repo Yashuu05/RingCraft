@@ -23,18 +23,19 @@ Transform natural-language user intent into personalised, adaptive, permission-c
 - **Phase 03B:** `APP_MODE` (`LOCAL`/`CLOUD`/`TEST`), Firebase Admin SDK layer, ID token verification, `UserProfile.firebase_uid` (`92baea5d09e5`), Firestore repos, 10 cloud endpoints, `firestore.rules`, `Dockerfile`.
 - **Phase 04:** Threat model, `DeterministicPolicyEngine`, `PathPolicyGuard` (Windows lexical/UNC/device/ADS/reparse checks), `SensitiveResourcePolicy`, `RecursiveValidator`, `OperationPolicy`, `PermissionEvaluator`, `ExecutionPlanValidator`, `ApprovalEvaluator`.
 - **Phase 05:** Standardised 14-tool registry (`GuardedToolDispatcher` in `backend/workflow/guarded_tools.py`), typed Pydantic v2 input/output contracts (`GuardedToolResult`), `move_file` aligned across `PlanStep`, `tool_metadata.json`, `tool_registry.py`, `ExecutorAgent`, and prompts; added `copy_file`, `read_file_metadata`, `search_files`, `read_text_file`, `calculate_checksum`, `verify_archive`; blocked legacy unguarded tools & LangGraph Studio direct execution (`LEGACY_UNGUARDED_BLOCKED`); enforced `revalidate_path()`, hard-link checks (`st_nlink > 1`), bounded reads (1 MiB), and atomic no-overwrite (`"xb"`).
+- **Phase 06:** Integrated persistent `TransactionJournalEntry` (`PREPARED` → `APPLIED`/`FAILED` → `REVERTED`/`REVERT_FAILED`) and `.rings_undo/<run_id>/` `RollbackSnapshot` capture into `GuardedToolDispatcher` (with `MAX_SNAPSHOT_STORAGE_BYTES = 100 MiB`); implemented `RollbackService` (`backend/services/rollback_service.py`) supporting reverse-order rollback for `create_single_folder`, `create_multiple_folders`, `create_file`, `copy_file`, `rename_file`, `move_file`, `zip_folder`, and `delete_file` (only with verified pre-mutation snapshot), conflict detection (modified-file checksum mismatch, non-empty directories), idempotent repeated rollback, interrupted `PREPARED` cleanup, and `PathPolicyGuard` + profile ownership enforcement.
 
 ## 4. Current Security Limitations
-- Destructive deletion (`delete_file`) remains gated (`allow_destructive_execution=False`) and rollback snapshots/execution are deferred to **Phase 06**.
+- Production `delete_file` remains gated (`allow_destructive_execution=False` by default) and full workflow execution API remains `disabled` until Phases 07–11.
 - Pre-operation `revalidate_path()` mitigates TOCTOU drift, but OS-level handle locking is not used.
 - Firebase service account key (`incursion-ringcraft-firebase-adminsdk-fbsvc-b0f62c94e6.json`) committed in `a36b4ad` awaits owner revocation and `git rm --cached`; live Firebase remains `NOT_VERIFIED`.
-- Persistent HITL graph pause/resume (Phase 11), workflow execution API, and official Rings runtime (`BLOCKED_MISSING_OFFICIAL_DOCUMENTATION`) remain deferred/blocked.
+- Persistent HITL graph pause/resume (Phase 11) and official Rings runtime (`BLOCKED_MISSING_OFFICIAL_DOCUMENTATION`) remain deferred/blocked.
 
 ## 5. Development Roadmap (18 Phases)
-- **Done:** 01 (Audit), 02 (FastAPI/DB), 03 (Models/Migrations/Contracts), 03B (Firebase/Hybrid), 04 (Permission Engine), 05 (Guarded Tool Registry).
-- **Next (Ready):** 06 (Transaction Journal & Rollback Engine).
-- **Upcoming:** 07–09 (Scanner, Planner, Executor & Agent Hardening), 10–12 (Dry-Run, Persistent HITL, Bilingual Audit), 13–18 (Packaging, Frontend Integration, Deployment).
+- **Done:** 01 (Audit), 02 (FastAPI/DB), 03 (Models/Migrations/Contracts), 03B (Firebase/Hybrid), 04 (Permission Engine), 05 (Guarded Tool Registry), 06 (Transaction Journal & Rollback Engine).
+- **Next (Ready):** 07–09 (Scanner, Planner, Executor & Agent Hardening).
+- **Upcoming:** 10–12 (Dry-Run, Persistent HITL, Bilingual Audit), 13–18 (Packaging, Frontend Integration, Deployment).
 
 ## 6. Test Baseline & Pending Tasks
-- **Phase 05 Baseline:** `64 passed, 0 failed, 0 skipped` (`0` collection errors; live LLM & live Firebase tests not executed).
-- **Phase 06 Readiness:** `READY_WITH_DOCUMENTED_LIMITATIONS` — `GuardedToolDispatcher` and 14 typed tool contracts are verified and ready for transactional journaling & `.rings_undo/` rollback integration.
+- **Phase 06 Baseline:** `66 passed, 0 failed, 0 skipped` (`12.16s`; `0` collection errors; live LLM & live Firebase tests not executed).
+- **Phase 07 Readiness:** `READY_WITH_DOCUMENTED_LIMITATIONS` — guarded execution and transactional rollback are verified for Scanner/Planner/Executor hardening in Phase 07.

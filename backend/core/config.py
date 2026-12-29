@@ -47,7 +47,9 @@ class Settings(BaseSettings):
     DATA_DIR: Path = Path("runtime_data")
     DATABASE_URL: str = "sqlite:///./runtime_data/ringcraft.db"
     SANDBOX_ROOT: Path = Path("runtime_data/sandboxes")
+    UNDO_ROOT: Path = Path("runtime_data/.rings_undo")
     MAX_SANDBOX_COUNT: int = Field(default=50, ge=1, le=1000)
+    MAX_SNAPSHOT_STORAGE_BYTES: int = Field(default=100 * 1024 * 1024, ge=1024)
 
     # LLM Providers (preserved from backend/workflow/agents.py; no network calls at init)
     GROQ_API_KEY: SecretStr | None = None

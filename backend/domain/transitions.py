@@ -148,12 +148,13 @@ TRANSACTION_JOURNAL_TRANSITIONS: dict[TransactionJournalStatus, set[TransactionJ
     TransactionJournalStatus.PREPARED: {
         TransactionJournalStatus.APPLIED,
         TransactionJournalStatus.FAILED,
+        TransactionJournalStatus.REVERTED,
     },
     TransactionJournalStatus.APPLIED: {
         TransactionJournalStatus.REVERTED,
         TransactionJournalStatus.REVERT_FAILED,
     },
-    TransactionJournalStatus.FAILED: set(),
+    TransactionJournalStatus.FAILED: {TransactionJournalStatus.REVERTED},
     TransactionJournalStatus.REVERTED: set(),
     TransactionJournalStatus.REVERT_FAILED: {TransactionJournalStatus.REVERTED},
 }
