@@ -65,10 +65,12 @@ def log_node_update(node_name: str, update: dict) -> None:
 def run_workflow_v2(
     scenario: str = "normal",
     user_goal: str = (
-        "Archive Week4_Project into Submissions/Week4_Submission.zip "
+        "Archive Week4_Project into Submissions/Week4_Submission.zip, "
+        r"delete the file demo_workspace\RingCraft_Sandbox\Submissions\Week1_Submission\summary.txt, "
         "and generate a summary report."
     ),
     thread_id: str = "v2-direct-test-001",
+    approval_timeout_seconds: int = 15,
 ) -> dict:
     """Generate a synthetic workspace and run the compiled v2 graph with live logging."""
     logger.info("Starting RingCraft Workflow v2 direct test (scenario=%s)", scenario)
@@ -85,6 +87,7 @@ def run_workflow_v2(
         "thread_id": thread_id,
         "allowed_directory": [str(sandbox_dir)],
         "sensitive_directory": [str(sensitive_dir)],
+        "approval_timeout_seconds": approval_timeout_seconds,
     }
 
     logger.info("Initial state prepared:")
@@ -99,6 +102,7 @@ def run_workflow_v2(
     accumulated_logs: list[str] = []
     accumulated_errors: list[str] = []
 
+    # run the graph workflow
     for event in graph.stream(initial_state, stream_mode="updates"):
         for node_name, node_output in event.items():
             if not isinstance(node_output, dict):

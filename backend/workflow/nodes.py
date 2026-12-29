@@ -1,10 +1,16 @@
 import json
+import sys
+import time
+from pathlib import Path
 from typing import Any, Callable
 
 from langchain.messages import HumanMessage
+from langgraph.types import Command
 
 from backend.workflow.agents import RingflowAgents
 from backend.workflow.states import WorkflowState
+
+DEFAULT_APPROVAL_TIMEOUT_SECONDS = 15
 
 
 def _normalize_dirs(value: list[str] | str | None) -> list[str]:
@@ -24,12 +30,116 @@ def _extract_structured(result: dict[str, Any]) -> Any:
     return result.get("structured_response")
 
 
+def _extract_action_requests(interrupts: Any) -> list[dict[str, Any]]:
+    """Extract pending HumanInTheLoopMiddleware action requests from __interrupt__."""
+    requests: list[dict[str, Any]] = []
+    if not interrupts:
+        return requests
+
+    for item in interrupts:
+        payload = getattr(item, "value", item)
+        if isinstance(payload, dict):
+            action_requests = payload.get("action_requests", [])
+            if isinstance(action_requests, list):
+                requests.extend(action_requests)
+    return requests
+
+
+def _read_line_with_timeout(timeout_seconds: float) -> str | None:
+    """Read a line from stdin with a timeout without hanging interpreter shutdown on Windows."""
+    deadline = time.monotonic() + timeout_seconds
+
+    if sys.platform == "win32":
+        if not sys.stdin or not sys.stdin.isatty():
+            remaining = deadline - time.monotonic()
+            if remaining > 0:
+                time.sleep(min(remaining, timeout_seconds))
+            return None
+
+        import msvcrt
+
+        buffer: list[str] = []
+        while time.monotonic() < deadline:
+            if msvcrt.kbhit():
+                ch = msvcrt.getwch()
+                if ch in ("\r", "\n"):
+                    print()
+                    return "".join(buffer)
+                if ch == "\x08":  # Backspace
+                    if buffer:
+                        buffer.pop()
+                        sys.stdout.write("\b \b")
+                        sys.stdout.flush()
+                elif ch == "\x03":  # Ctrl+C
+                    raise KeyboardInterrupt
+                else:
+                    buffer.append(ch)
+                    sys.stdout.write(ch)
+                    sys.stdout.flush()
+            else:
+                time.sleep(0.05)
+        return None
+
+    import select
+
+    remaining = max(0.0, deadline - time.monotonic())
+    ready, _, _ = select.select([sys.stdin], [], [], remaining)
+    if ready:
+        return sys.stdin.readline()
+    return None
+
+
+def _prompt_for_approval(
+    action_requests: list[dict[str, Any]],
+    timeout_seconds: int = DEFAULT_APPROVAL_TIMEOUT_SECONDS,
+) -> str | None:
+    """
+    Prompt the user in the terminal for HITL approval with a timeout.
+    Returns:
+        "approve", "reject", or None if timed out / no valid input received.
+    """
+    print("\n" + "=" * 60)
+    print("HUMAN APPROVAL REQUIRED (HITL)")
+    print("=" * 60)
+    for idx, req in enumerate(action_requests, start=1):
+        name = req.get("name", "unknown_tool")
+        args = req.get("args", {})
+        desc = req.get("description", "")
+        print(f"  [{idx}] Action : {name}")
+        print(f"      Args   : {json.dumps(args)}")
+        if desc:
+            print(f"      Details: {desc}")
+    print("-" * 60)
+    print(
+        f"Enter 'accept' (or 'approve') to proceed, 'reject' to cancel "
+        f"(timeout in {timeout_seconds}s): ",
+        end="",
+        flush=True,
+    )
+
+    raw = _read_line_with_timeout(timeout_seconds)
+    if raw is None:
+        print(f"\n[HITL] Timed out after {timeout_seconds}s with no input.")
+        return None
+
+    choice = raw.strip().lower()
+    if choice in {"accept", "approve", "approved", "yes", "y"}:
+        return "approve"
+    if choice in {"reject", "rejected", "deny", "no", "n"}:
+        return "reject"
+
+    print(f"[HITL] Unrecognized input '{raw.strip()}'. Treating as reject.")
+    return "reject"
+
+
 def build_workflow_nodes(
     agents_factory: RingflowAgents | None = None,
+    approval_handler: Callable[[list[dict[str, Any]], int], str | None] | None = None,
 ) -> dict[str, Callable[[WorkflowState], dict[str, Any]]]:
     """Create LangGraph node callables bound to a RingflowAgents factory."""
 
     factory = agents_factory or RingflowAgents()
+    _hitl_handler = approval_handler or _prompt_for_approval
     _agents_cache: dict[str, Any] = {}
 
     def _get_agent(name: str):
@@ -157,33 +267,66 @@ def build_workflow_nodes(
 
         try:
             agent = _get_agent("ExecutorAgent")
+            config = _agent_config(state, "executor")
+            timeout_seconds = int(
+                state.get("approval_timeout_seconds") or DEFAULT_APPROVAL_TIMEOUT_SECONDS
+            )
+            hitl_logs: list[str] = []
+
             result = agent.invoke(
                 {"messages": [HumanMessage(content=prompt)]},
-                config=_agent_config(state, "executor"),
+                config=config,
             )
-            if result.get("__interrupt__"):
-                return {
-                    "completed_steps": [],
-                    "archive_path": "",
-                    "status": "awaiting_approval",
-                    "execution_logs": [
-                        "[Executor] Paused: human approval required before executing delete_file."
-                    ],
-                    "errors": [],
-                }
+
+            while result.get("__interrupt__"):
+                action_requests = _extract_action_requests(result.get("__interrupt__"))
+                decision = _hitl_handler(action_requests, timeout_seconds)
+
+                if decision is None:
+                    hitl_logs.append(
+                        f"[Executor] HITL approval timed out after {timeout_seconds}s; execution stopped safely."
+                    )
+                    return {
+                        "completed_steps": [],
+                        "archive_path": "",
+                        "status": "failed",
+                        "execution_logs": hitl_logs,
+                        "errors": [],
+                    }
+
+                num_requests = max(len(action_requests), 1)
+                if decision == "approve":
+                    hitl_logs.append(
+                        f"[Executor] HITL approved for {num_requests} action(s)."
+                    )
+                    decisions = [{"type": "approve"} for _ in range(num_requests)]
+                else:
+                    hitl_logs.append(
+                        f"[Executor] HITL rejected by user for {num_requests} action(s)."
+                    )
+                    decisions = [
+                        {"type": "reject", "message": "Rejected by user during HITL review."}
+                        for _ in range(num_requests)
+                    ]
+
+                result = agent.invoke(
+                    Command(resume={"decisions": decisions}),
+                    config=config,
+                )
+
             structured = _extract_structured(result)
             if structured is None:
                 return {
                     "completed_steps": [],
                     "archive_path": "",
-                    "execution_logs": ["[Executor] No structured response returned."],
+                    "execution_logs": hitl_logs + ["[Executor] No structured response returned."],
                     "errors": ["ExecutorAgent returned no structured_response."],
                 }
 
             return {
                 "completed_steps": list(structured.completed_steps or []),
                 "archive_path": structured.archive_path or "",
-                "execution_logs": list(structured.execution_logs or []),
+                "execution_logs": hitl_logs + list(structured.execution_logs or []),
                 "errors": list(structured.errors or []),
             }
         except Exception as exc:
@@ -248,11 +391,33 @@ def build_workflow_nodes(
                 "errors": [f"ReportAgent error: {exc}"],
             }
 
+
+    def if_allowed_dir_exists(state: WorkflowState) -> bool:
+        """
+        Conditional routing function that checks whether all allowed directories
+        exist before invoking scanner_node (to avoid unnecessary LLM API calls).
+        Returns True to route to `scanner`, or False to route to `END`.
+        """
+        try:
+            allowed_dirs = _normalize_dirs(state.get("allowed_directory"))
+            if not allowed_dirs:
+                return False
+
+            for raw_path in allowed_dirs:
+                path = Path(raw_path)
+                if not path.exists() or not path.is_dir():
+                    return False
+
+            return True
+        except Exception:
+            return False
+
     return {
         "scanner": scanner_node,
         "planner": planner_node,
         "executor": executor_node,
         "report": report_node,
+        "if_allowed_dir_exists": if_allowed_dir_exists,
     }
 
 
@@ -261,3 +426,4 @@ scanner_node = _default_nodes["scanner"]
 planner_node = _default_nodes["planner"]
 executor_node = _default_nodes["executor"]
 report_node = _default_nodes["report"]
+if_allowed_dir_exists = _default_nodes["if_allowed_dir_exists"]

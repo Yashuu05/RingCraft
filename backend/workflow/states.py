@@ -29,6 +29,9 @@ class WorkflowState(TypedDict, total=False):
     report_summary_hi: str
     status: str
 
+    # Security & approval configuration
+    approval_timeout_seconds: int
+
     # Audit & error tracking (accumulated across nodes)
     execution_logs: Annotated[list[str], operator.add]
     errors: Annotated[list[str], operator.add]

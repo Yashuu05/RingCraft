@@ -18,7 +18,14 @@ def build_workflow_graph(
     builder.add_node("executor", nodes["executor"])
     builder.add_node("report", nodes["report"])
 
-    builder.add_edge(START, "scanner")
+    builder.add_conditional_edges(
+        START,
+        nodes["if_allowed_dir_exists"],
+        {
+            True: "scanner",
+            False: END,
+        },
+    )
     builder.add_edge("scanner", "planner")
     builder.add_edge("planner", "executor")
     builder.add_edge("executor", "report")

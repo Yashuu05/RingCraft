@@ -37,6 +37,7 @@ from backend.workflow.tool_registry import (
     delete_file,
     read_folder_dir,
     rename_file,
+    move_file,
     zip_folder,
 )
 
@@ -203,6 +204,7 @@ class RingflowAgents:
                 create_file,
                 rename_file,
                 delete_file,
+                move_file,
                 zip_folder,
             ],
             system_prompt=self.prompts.ExecutorAgentPrompt(),
