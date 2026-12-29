@@ -22,7 +22,7 @@ def test_capabilities_reflect_phase_03_boundaries(tmp_path: Path) -> None:
         assert res.status_code == 200
         body = res.json()
         assert body["api_version"] == "v1"
-        assert body["execution_enabled"] is False
+        assert body["execution_enabled"] is True
         caps = body["capabilities"]
         assert caps["synthetic_sandbox"] == "available"
         assert caps["local_database"] == "available"
@@ -38,8 +38,9 @@ def test_capabilities_reflect_phase_03_boundaries(tmp_path: Path) -> None:
         assert caps["guarded_tool_execution"] == "available"
         assert caps["rollback_execution"] == "available"
         assert caps["dry_run"] == "available"
-        assert caps["workflow_execution"] == "disabled"
+        assert caps["workflow_execution"] == "available"
+        assert caps["human_approval"] == "available"
+        assert caps["rollback"] == "available"
         assert caps["rings_integration"] == "blocked"
-        assert caps["rollback"] == "not_available"
         assert body["supported_product_languages"] == ["en", "hi"]
         assert body["implemented_api_languages"] == ["en"]

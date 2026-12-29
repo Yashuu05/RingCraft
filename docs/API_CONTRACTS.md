@@ -46,6 +46,12 @@ Common codes: `VALIDATION_ERROR` (`422`), `UNAUTHORIZED` (`401`), `INVALID_TOKEN
 | `POST` | `/api/v1/plans/dry-run` | **Yes** | `200`, `401`, `404`, `409`, `422` | Preview execution plan without mutations |
 | `POST` | `/api/v1/plans/consent` | **Yes** | `200`, `401`, `403`, `404`, `409` | Record explicit permission grant/denial |
 | `POST` | `/api/v1/plans/approve` | **Yes** | `200`, `401`, `404`, `409` | Approve exact previewed execution plan |
+| `POST` | `/api/v1/runs` | **Yes** | `201`, `401`, `404`, `409`, `422` | Start controlled execution of an approved plan (idempotent) |
+| `GET` | `/api/v1/runs/{run_id}` | **Yes** | `200`, `401`, `404` | Retrieve workflow run status, steps, and pending approvals |
+| `GET` | `/api/v1/runs/{run_id}/approvals` | **Yes** | `200`, `401`, `404` | List pending HITL approval requests for a run |
+| `POST` | `/api/v1/runs/{run_id}/approvals/{approval_id}` | **Yes** | `200`, `401`, `404`, `409` | Approve or reject a paused HITL action and resume or block |
+| `POST` | `/api/v1/runs/{run_id}/cancel` | **Yes** | `200`, `401`, `404`, `409` | Cancel a pending, running, or waiting-approval run |
+| `POST` | `/api/v1/runs/{run_id}/rollback` | **Yes** | `200`, `401`, `404`, `409` | Roll back executed mutations in reverse order |
 
 ### Example: `GET /api/v1/capabilities`
 ```json

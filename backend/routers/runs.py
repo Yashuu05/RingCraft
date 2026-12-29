@@ -1,0 +1,107 @@
+"""Authenticated local API endpoints for Controlled Execution, Persistent HITL, and Rollback."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy.orm import Session
+
+from backend.core.api_security import require_local_api_auth
+from backend.core.config import Settings, get_settings
+from backend.core.lifecycle import get_db
+from backend.schemas.approval import HITLApprovalRead
+from backend.schemas.execution import (
+    RunApprovalDecisionRequest,
+    RunCancelRequest,
+    RunRollbackRequest,
+    StartRunRequest,
+    WorkflowRunDetailResponse,
+)
+from backend.services.execution_service import ControlledExecutionService
+from backend.services.rollback_service import RollbackResult
+
+router = APIRouter(
+    prefix="/runs",
+    tags=["Controlled Execution & HITL"],
+    dependencies=[Depends(require_local_api_auth)],
+)
+
+
+def _service(db: Session, settings: Settings) -> ControlledExecutionService:
+    return ControlledExecutionService(
+        db,
+        undo_root=settings.UNDO_ROOT,
+        allow_destructive_execution=False,
+    )
+
+
+@router.post("", response_model=WorkflowRunDetailResponse, status_code=status.HTTP_201_CREATED)
+def start_workflow_run(
+    payload: StartRunRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> WorkflowRunDetailResponse:
+    req_id = getattr(request.state, "request_id", None)
+    return _service(db, settings).start_run(payload, request_id=req_id)
+
+
+@router.get("/{run_id}", response_model=WorkflowRunDetailResponse)
+def get_workflow_run(
+    run_id: str,
+    profile_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> WorkflowRunDetailResponse:
+    return _service(db, settings).get_run_detail(run_id=run_id, profile_id=profile_id)
+
+
+@router.get("/{run_id}/approvals", response_model=list[HITLApprovalRead])
+def get_run_approvals(
+    run_id: str,
+    profile_id: str,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> list[HITLApprovalRead]:
+    return _service(db, settings).list_pending_approvals(run_id=run_id, profile_id=profile_id)
+
+
+@router.post("/{run_id}/approvals/{approval_id}", response_model=WorkflowRunDetailResponse)
+def decide_run_approval(
+    run_id: str,
+    approval_id: str,
+    payload: RunApprovalDecisionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> WorkflowRunDetailResponse:
+    req_id = getattr(request.state, "request_id", None)
+    return _service(db, settings).decide_approval(
+        run_id=run_id,
+        approval_id=approval_id,
+        payload=payload,
+        request_id=req_id,
+    )
+
+
+@router.post("/{run_id}/cancel", response_model=WorkflowRunDetailResponse)
+def cancel_workflow_run(
+    run_id: str,
+    payload: RunCancelRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> WorkflowRunDetailResponse:
+    req_id = getattr(request.state, "request_id", None)
+    return _service(db, settings).cancel_run(run_id=run_id, payload=payload, request_id=req_id)
+
+
+@router.post("/{run_id}/rollback", response_model=RollbackResult)
+def rollback_workflow_run(
+    run_id: str,
+    payload: RunRollbackRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> RollbackResult:
+    req_id = getattr(request.state, "request_id", None)
+    return _service(db, settings).rollback_run(run_id=run_id, payload=payload, request_id=req_id)

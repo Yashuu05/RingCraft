@@ -13,7 +13,7 @@ from backend.core.config import Settings, get_settings
 from backend.core.exceptions import register_exception_handlers
 from backend.core.lifecycle import app_lifespan
 from backend.core.logging import configure_logging, request_id_ctx
-from backend.routers import capabilities, cloud, health, plans, sandbox
+from backend.routers import capabilities, cloud, health, plans, runs, sandbox
 
 
 def create_app(settings_override: Settings | None = None) -> FastAPI:
@@ -80,6 +80,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     if settings.APP_MODE in ("LOCAL", "TEST"):
         application.include_router(sandbox.router, prefix=api_prefix)
         application.include_router(plans.router, prefix=api_prefix)
+        application.include_router(runs.router, prefix=api_prefix)
 
     return application
 
