@@ -152,6 +152,17 @@ def build_workflow_nodes(
         sensitive = _normalize_dirs(state.get("sensitive_directory"))
         user_goal = state.get("user_goal", "")
 
+        # Block unguarded live LLM scanning when no trusted security_context_id is bound
+        if type(factory).__name__ == "RingflowAgents" and not state.get("security_context_id"):
+            return {
+                "project_files": [],
+                "missing_files": [],
+                "scan_summary": "Blocked: unguarded ScannerAgent execution requires SecurityContext.",
+                "scanner_result": {},
+                "execution_logs": ["[Scanner] Blocked: unguarded scan requires DeterministicScannerService."],
+                "errors": ["LEGACY_UNGUARDED_BLOCKED: Scanner requires SecurityContext."],
+            }
+
         prompt = (
             f"User Goal: {user_goal}\n"
             f"Allowed Directories: {json.dumps(allowed)}\n"

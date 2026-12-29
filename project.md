@@ -24,6 +24,7 @@ Transform natural-language user intent into personalised, adaptive, permission-c
 - **Phase 04:** Threat model, `DeterministicPolicyEngine`, `PathPolicyGuard` (Windows lexical/UNC/device/ADS/reparse checks), `SensitiveResourcePolicy`, `RecursiveValidator`, `OperationPolicy`, `PermissionEvaluator`, `ExecutionPlanValidator`, `ApprovalEvaluator`.
 - **Phase 05:** Standardised 14-tool registry (`GuardedToolDispatcher` in `backend/workflow/guarded_tools.py`), typed Pydantic v2 input/output contracts (`GuardedToolResult`), `move_file` aligned across `PlanStep`, `tool_metadata.json`, `tool_registry.py`, `ExecutorAgent`, and prompts; added `copy_file`, `read_file_metadata`, `search_files`, `read_text_file`, `calculate_checksum`, `verify_archive`; blocked legacy unguarded tools & LangGraph Studio direct execution (`LEGACY_UNGUARDED_BLOCKED`); enforced `revalidate_path()`, hard-link checks (`st_nlink > 1`), bounded reads (1 MiB), and atomic no-overwrite (`"xb"`).
 - **Phase 06:** Integrated persistent `TransactionJournalEntry` (`PREPARED` → `APPLIED`/`FAILED` → `REVERTED`/`REVERT_FAILED`) and `.rings_undo/<run_id>/` `RollbackSnapshot` capture into `GuardedToolDispatcher` (with `MAX_SNAPSHOT_STORAGE_BYTES = 100 MiB`); implemented `RollbackService` (`backend/services/rollback_service.py`) supporting reverse-order rollback for `create_single_folder`, `create_multiple_folders`, `create_file`, `copy_file`, `rename_file`, `move_file`, `zip_folder`, and `delete_file` (only with verified pre-mutation snapshot), conflict detection (modified-file checksum mismatch, non-empty directories), idempotent repeated rollback, interrupted `PREPARED` cleanup, and `PathPolicyGuard` + profile ownership enforcement.
+- **Phase 07:** Implemented `DeterministicScannerService` (`backend/workflow/scanner_service.py`) and structured `ScannerResult` / `EnvironmentInventory` / `InputResolution` schemas (`backend/workflow/response_schema.py`, `states.py`), performing read-only discovery strictly via `GuardedToolDispatcher`, excluding sensitive files, exposing symbolic bindings only, and resolving inputs deterministically into `FOUND`, `MISSING`, or `AMBIGUOUS` with confidence scoring and optional LLM disambiguation hook; blocked unguarded `scanner_node` execution (`LEGACY_UNGUARDED_BLOCKED`).
 
 ## 4. Current Security Limitations
 - Production `delete_file` remains gated (`allow_destructive_execution=False` by default) and full workflow execution API remains `disabled` until Phases 07–11.
@@ -32,10 +33,10 @@ Transform natural-language user intent into personalised, adaptive, permission-c
 - Persistent HITL graph pause/resume (Phase 11) and official Rings runtime (`BLOCKED_MISSING_OFFICIAL_DOCUMENTATION`) remain deferred/blocked.
 
 ## 5. Development Roadmap (18 Phases)
-- **Done:** 01 (Audit), 02 (FastAPI/DB), 03 (Models/Migrations/Contracts), 03B (Firebase/Hybrid), 04 (Permission Engine), 05 (Guarded Tool Registry), 06 (Transaction Journal & Rollback Engine).
-- **Next (Ready):** 07–09 (Scanner, Planner, Executor & Agent Hardening).
+- **Done:** 01 (Audit), 02 (FastAPI/DB), 03 (Models/Migrations/Contracts), 03B (Firebase/Hybrid), 04 (Permission Engine), 05 (Guarded Tool Registry), 06 (Transaction Journal & Rollback Engine), 07 (Scanner Agent & Environment Intelligence).
+- **Next (Ready):** 08–09 (Planner, Executor & Adaptive Replanning).
 - **Upcoming:** 10–12 (Dry-Run, Persistent HITL, Bilingual Audit), 13–18 (Packaging, Frontend Integration, Deployment).
 
 ## 6. Test Baseline & Pending Tasks
-- **Phase 06 Baseline:** `66 passed, 0 failed, 0 skipped` (`12.16s`; `0` collection errors; live LLM & live Firebase tests not executed).
-- **Phase 07 Readiness:** `READY_WITH_DOCUMENTED_LIMITATIONS` — guarded execution and transactional rollback are verified for Scanner/Planner/Executor hardening in Phase 07.
+- **Phase 07 Baseline:** `68 passed, 0 failed, 0 skipped` (`23.20s`; `0` collection errors; live LLM & live Firebase tests not executed).
+- **Phase 08 Readiness:** `READY_WITH_DOCUMENTED_LIMITATIONS` — structured `ScannerResult` (`EnvironmentInventory`, `resolved_inputs`, `clarification_requirements`) is verified and ready for Planner consumption in Phase 08.

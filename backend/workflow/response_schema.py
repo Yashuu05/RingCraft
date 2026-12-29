@@ -2,6 +2,62 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
+class InventoryEntry(BaseModel):
+    """Sanitised non-sensitive file or directory metadata discovered in authorised scopes."""
+
+    binding_key: str
+    relative_path: str
+    name: str
+    item_type: Literal["file", "directory"]
+    size_bytes: int = 0
+    modified_at: str = ""
+
+
+class ArtifactCandidate(BaseModel):
+    """Ranked candidate file for a requested workflow input."""
+
+    binding_key: str
+    relative_path: str
+    name: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    match_reason: str
+
+
+class InputResolution(BaseModel):
+    """Resolution outcome for a required workflow input."""
+
+    input_name: str
+    expected_path: str = ""
+    status: Literal["FOUND", "MISSING", "AMBIGUOUS"]
+    selected_candidate: ArtifactCandidate | None = None
+    candidates: list[ArtifactCandidate] = Field(default_factory=list)
+    clarification_required: bool = False
+    evidence: str = ""
+
+
+class EnvironmentInventory(BaseModel):
+    """Structured read-only inventory of authorised workspace bindings."""
+
+    entries: list[InventoryEntry] = Field(default_factory=list)
+    directory_structure: list[str] = Field(default_factory=list)
+    project_artifacts: list[str] = Field(default_factory=list)
+    environment_bindings: dict[str, str] = Field(default_factory=dict)
+
+
+class ScannerResult(BaseModel):
+    """Structured scanner output consumed directly by the Planner Agent."""
+
+    inventory: EnvironmentInventory = Field(default_factory=EnvironmentInventory)
+    resolved_inputs: list[InputResolution] = Field(default_factory=list)
+    unresolved_inputs: list[str] = Field(default_factory=list)
+    available_inputs: list[str] = Field(default_factory=list)
+    missing_inputs: list[str] = Field(default_factory=list)
+    ambiguous_inputs: list[str] = Field(default_factory=list)
+    clarification_requirements: list[str] = Field(default_factory=list)
+    blocked_sensitive_count: int = 0
+    scan_summary: str = ""
+
+
 class ScannerAiResponse(BaseModel):
     """Structured output returned by the Scanner Agent."""
 

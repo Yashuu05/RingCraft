@@ -16,6 +16,8 @@ class WorkflowState(TypedDict, total=False):
     project_files: list[str]
     missing_files: list[str]
     scan_summary: str
+    scanner_result: dict[str, Any]
+    security_context_id: str
 
     # AI planning
     goal_summary: str
