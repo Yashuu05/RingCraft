@@ -1,6 +1,6 @@
 langchain
 langgraph
-fastpai
+fastapi
 dotenv
 ollama
 langchain-ollama
