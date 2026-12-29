@@ -29,8 +29,15 @@ class PlanStep(BaseModel):
         "create_multiple_folders",
         "create_file",
         "rename_file",
+        "move_file",
         "delete_file",
         "zip_folder",
+        "copy_file",
+        "read_file_metadata",
+        "search_files",
+        "read_text_file",
+        "calculate_checksum",
+        "verify_archive",
     ] = Field(description="Registered tool name to execute for this step")
     parameters: dict[str, Any] = Field(
         default_factory=dict,

@@ -35,7 +35,7 @@ def test_capabilities_reflect_phase_03_boundaries(tmp_path: Path) -> None:
         assert caps["permission_evaluation"] == "available"
         assert caps["plan_integrity_validation"] == "available"
         assert caps["approval_policy_evaluation"] == "available"
-        assert caps["guarded_tool_execution"] == "not_available"
+        assert caps["guarded_tool_execution"] == "available"
         assert caps["rollback_execution"] == "not_available"
         assert caps["workflow_execution"] == "disabled"
         assert caps["rings_integration"] == "blocked"

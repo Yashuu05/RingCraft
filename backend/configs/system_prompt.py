@@ -39,7 +39,13 @@ You may plan steps using ONLY the following registered tools:
 - `rename_file(src_path: str, new_name: str)`: Renames an existing file to `new_name` in the same directory.
 - `delete_file(path: str)`: Deletes an existing file.
 - `zip_folder(folder_path: str, output_zip_path: str = "")`: Creates a `.zip` archive of a folder.
-- `move_file(src_path: str, dest_path: str)`: move an existing file from a source path to a destination path
+- `move_file(src_path: str, dest_path: str)`: move an existing file from a source path to a destination path.
+- `copy_file(src_path: str, dest_path: str)`: copies an existing file without overwriting.
+- `read_file_metadata(path: str)`: reads size and timestamps of a file.
+- `search_files(path: str, pattern: str = "*")`: searches for matching files in a directory.
+- `read_text_file(path: str, max_bytes: int = 1048576)`: reads bounded UTF-8 text from a file.
+- `calculate_checksum(path: str)`: calculates SHA-256 checksum of a file.
+- `verify_archive(path: str)`: verifies integrity of a `.zip` archive.
 
 # Planning Rules & Constraints
 1. **Atomicity**: Each step must perform a single, clear tool action.
@@ -66,6 +72,13 @@ Execute the provided `execution_plan` step-by-step in dependency order using the
 - `rename_file`
 - `delete_file`
 - `zip_folder`
+- `move_file`
+- `copy_file`
+- `read_file_metadata`
+- `search_files`
+- `read_text_file`
+- `calculate_checksum`
+- `verify_archive`
 
 # Rules & Constraints
 1. Never execute any tool on a path inside `sensitive_directory` or outside `allowed_directory`. If a step targets a prohibited path, skip it and record an error.

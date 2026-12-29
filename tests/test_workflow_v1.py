@@ -1,6 +1,7 @@
 """Tests for RingCraft Agentic Workflow Version 1."""
 
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -52,7 +53,7 @@ class _StubAgentsFactory(RingflowAgents):
         def _run(inputs, config):
             if self.should_fail_scanner:
                 raise RuntimeError("Simulated scanner failure")
-            discovered = read_folder_dir.invoke({"path": str(self.sandbox_dir)})
+            discovered = sorted(str(p) for p in self.sandbox_dir.rglob("*"))
             return {
                 "structured_response": ScannerAiResponse(
                     project_files=discovered,
@@ -91,12 +92,11 @@ class _StubAgentsFactory(RingflowAgents):
         def _run(inputs, config):
             projects_dir = self.sandbox_dir / "Projects" / "Week4_Project"
             submissions_zip = self.sandbox_dir / "Submissions" / "Week4_Submission.zip"
-            zip_msg = zip_folder.invoke(
-                {
-                    "folder_path": str(projects_dir),
-                    "output_zip_path": str(submissions_zip),
-                }
+            submissions_zip.parent.mkdir(parents=True, exist_ok=True)
+            archive_out = shutil.make_archive(
+                str(submissions_zip.with_suffix("")), "zip", root_dir=projects_dir
             )
+            zip_msg = f"Zip archive created successfully at '{archive_out}'."
             return {
                 "structured_response": ExecutorAiResponse(
                     completed_steps=[1],
@@ -116,7 +116,8 @@ class _StubAgentsFactory(RingflowAgents):
                 "- Status: completed\n"
                 "- Archive: Week4_Submission.zip\n"
             )
-            create_file.invoke({"path": str(report_file), "content": report_content})
+            report_file.parent.mkdir(parents=True, exist_ok=True)
+            report_file.write_text(report_content, encoding="utf-8")
             return {
                 "structured_response": ReportAiResponse(
                     report_path=str(report_file),

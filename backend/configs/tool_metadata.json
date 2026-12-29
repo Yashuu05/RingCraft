@@ -99,5 +99,80 @@
             "status": "status message indicating success or error"
         },
         "if_need_human_approval": "No"
+    },
+    "tool_9": {
+        "tool_id": "CPF001",
+        "tool_name": "copy_file",
+        "description": "copy an existing file without overwriting destination",
+        "parameters": {
+            "src_path": "source file path",
+            "dest_path": "destination file or directory path"
+        },
+        "return": {
+            "status": "structured tool result"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_10": {
+        "tool_id": "RFM001",
+        "tool_name": "read_file_metadata",
+        "description": "read non-sensitive file metadata (size, timestamps, type)",
+        "parameters": {
+            "path": "target file path"
+        },
+        "return": {
+            "metadata": "structured file metadata"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_11": {
+        "tool_id": "SRF001",
+        "tool_name": "search_files",
+        "description": "search for files matching a glob pattern inside an allowed directory",
+        "parameters": {
+            "path": "root directory to search",
+            "pattern": "glob pattern (default '*')"
+        },
+        "return": {
+            "matches": "bounded list of matching non-sensitive file paths"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_12": {
+        "tool_id": "RTF001",
+        "tool_name": "read_text_file",
+        "description": "read bounded UTF-8 text content from an allowed non-sensitive file",
+        "parameters": {
+            "path": "target text file path",
+            "max_bytes": "maximum bytes to read"
+        },
+        "return": {
+            "content": "bounded text content"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_13": {
+        "tool_id": "CHK001",
+        "tool_name": "calculate_checksum",
+        "description": "compute SHA-256 checksum of an allowed file",
+        "parameters": {
+            "path": "target file path"
+        },
+        "return": {
+            "sha256": "hexadecimal SHA-256 digest"
+        },
+        "if_need_human_approval": "No"
+    },
+    "tool_14": {
+        "tool_id": "VZF001",
+        "tool_name": "verify_archive",
+        "description": "verify zip archive integrity and list members",
+        "parameters": {
+            "path": "target .zip archive path"
+        },
+        "return": {
+            "valid": "boolean archive integrity status"
+        },
+        "if_need_human_approval": "No"
     }
 }

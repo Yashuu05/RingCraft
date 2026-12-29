@@ -255,6 +255,16 @@ def build_workflow_nodes(
                 "errors": [],
             }
 
+        # Block unguarded LangGraph Studio / legacy direct execution when no trusted SecurityContext is bound
+        if type(factory).__name__ == "RingflowAgents" and not state.get("security_context_id"):
+            return {
+                "completed_steps": [],
+                "archive_path": "",
+                "status": "failed",
+                "execution_logs": ["[Executor] Blocked: unguarded LangGraph Studio execution is disabled."],
+                "errors": ["LEGACY_UNGUARDED_BLOCKED: Execution requires GuardedToolDispatcher and SecurityContext."],
+            }
+
         allowed = _normalize_dirs(state.get("allowed_directory"))
         sensitive = _normalize_dirs(state.get("sensitive_directory"))
         prompt = (
