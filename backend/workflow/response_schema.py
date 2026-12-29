@@ -58,6 +58,44 @@ class ScannerResult(BaseModel):
     scan_summary: str = ""
 
 
+class PlannedTaskSpec(BaseModel):
+    """Structured task proposed by the Planner Agent using symbolic resource references."""
+
+    step_key: str = Field(min_length=1, max_length=80)
+    sequence_number: int = Field(ge=1)
+    action: Literal[
+        "read_folder_dir",
+        "create_single_folder",
+        "create_multiple_folders",
+        "create_file",
+        "rename_file",
+        "move_file",
+        "delete_file",
+        "zip_folder",
+        "copy_file",
+        "read_file_metadata",
+        "search_files",
+        "read_text_file",
+        "calculate_checksum",
+        "verify_archive",
+    ]
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    resource_references: list[str] = Field(default_factory=list)
+    dependency_keys: list[str] = Field(default_factory=list)
+    reasoning_summary: str = ""
+    expected_postconditions: list[str] = Field(default_factory=list)
+
+
+class DynamicPlanProposal(BaseModel):
+    """Structured LLM output for Phase 08 dynamic workflow & plan generation."""
+
+    workflow_name: str = Field(min_length=1, max_length=160)
+    goal_summary: str = Field(min_length=1)
+    required_inputs: list[str] = Field(default_factory=list)
+    expected_outputs: list[dict[str, Any]] = Field(default_factory=list)
+    steps: list[PlannedTaskSpec] = Field(default_factory=list)
+
+
 class ScannerAiResponse(BaseModel):
     """Structured output returned by the Scanner Agent."""
 
