@@ -48,3 +48,38 @@ class FirestoreWorkflowRepository:
             .limit(bounded_limit)
         )
         return [CloudWorkflowRead(**(doc.to_dict() or {})) for doc in query.stream()]
+
+    def publish_workflow(self, *, workflow_id: str, owner_uid: str) -> CloudWorkflowRead:
+        doc_ref = self.collection.document(workflow_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise LookupError("Workflow not found.")
+        data = snap.to_dict() or {}
+        if data.get("owner_uid") != owner_uid:
+            raise PermissionError("Not owner.")
+        if int(data.get("latest_version_number") or 0) < 1 or not data.get("latest_version_id"):
+            raise ValueError("Cannot publish a workflow without at least one immutable version.")
+        updates = {
+            "visibility": "PUBLIC",
+            "publication_status": "PUBLISHED",
+            "updated_at": utc_now(),
+        }
+        doc_ref.update(updates)
+        data.update(updates)
+        return CloudWorkflowRead(**data)
+
+    def list_public_workflows(
+        self,
+        *,
+        category: str | None = None,
+        limit: int = 25,
+    ) -> list[CloudWorkflowRead]:
+        bounded_limit = min(max(limit, 1), 50)
+        query = (
+            self.collection.where("visibility", "==", "PUBLIC")
+            .where("publication_status", "==", "PUBLISHED")
+        )
+        if category:
+            query = query.where("category", "==", category)
+        query = query.order_by("updated_at", direction="DESCENDING").limit(bounded_limit)
+        return [CloudWorkflowRead(**(doc.to_dict() or {})) for doc in query.stream()]

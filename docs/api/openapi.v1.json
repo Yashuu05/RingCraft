@@ -676,6 +676,344 @@
         }
       }
     },
+    "/api/v1/cloud/workflows/{workflow_id}/publish": {
+      "post": {
+        "tags": [
+          "Cloud Sharing"
+        ],
+        "summary": "Publish Cloud Workflow",
+        "operationId": "publish_cloud_workflow_api_v1_cloud_workflows__workflow_id__publish_post",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/discover": {
+      "get": {
+        "tags": [
+          "Cloud Sharing"
+        ],
+        "summary": "Discover Shared Workflows",
+        "operationId": "discover_shared_workflows_api_v1_cloud_discover_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CloudWorkflowRead"
+                  },
+                  "title": "Response Discover Shared Workflows Api V1 Cloud Discover Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/discover/{workflow_id}/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "Cloud Sharing"
+        ],
+        "summary": "Get Shared Workflow Version",
+        "operationId": "get_shared_workflow_version_api_v1_cloud_discover__workflow_id__versions__version_id__get",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowVersionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/discover/{workflow_id}/versions/{version_id}/import": {
+      "post": {
+        "tags": [
+          "Cloud Sharing"
+        ],
+        "summary": "Import Shared Workflow Version",
+        "operationId": "import_shared_workflow_version_api_v1_cloud_discover__workflow_id__versions__version_id__import_post",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudWorkflowVersionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cloud/library": {
+      "get": {
+        "tags": [
+          "Cloud Sharing"
+        ],
+        "summary": "List My Cloud Library",
+        "operationId": "list_my_cloud_library_api_v1_cloud_library_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CloudWorkflowLibraryEntry"
+                  },
+                  "title": "Response List My Cloud Library Api V1 Cloud Library Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sandbox/generate": {
       "post": {
         "tags": [
@@ -1841,6 +2179,231 @@
           }
         }
       }
+    },
+    "/api/v1/packages/export": {
+      "post": {
+        "tags": [
+          "Workflow Packages (.ringflow)"
+        ],
+        "summary": "Export Workflow Package",
+        "operationId": "export_workflow_package_api_v1_packages_export_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageExportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/import": {
+      "post": {
+        "tags": [
+          "Workflow Packages (.ringflow)"
+        ],
+        "summary": "Import Workflow Package",
+        "operationId": "import_workflow_package_api_v1_packages_import_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/install": {
+      "post": {
+        "tags": [
+          "Workflow Packages (.ringflow)"
+        ],
+        "summary": "Install Imported Workflow",
+        "operationId": "install_imported_workflow_api_v1_packages_install_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageInstallRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageInstallResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2567,6 +3130,41 @@
           "name"
         ],
         "title": "CloudWorkflowCreate"
+      },
+      "CloudWorkflowLibraryEntry": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "version_id",
+          "source"
+        ],
+        "title": "CloudWorkflowLibraryEntry"
       },
       "CloudWorkflowRead": {
         "properties": {
@@ -3333,6 +3931,286 @@
           "version"
         ],
         "title": "HealthResponse"
+      },
+      "PackageExportRequest": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "package_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "workflow_version_id"
+        ],
+        "title": "PackageExportRequest"
+      },
+      "PackageExportResponse": {
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "title": "Package Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "package_name": {
+            "type": "string",
+            "title": "Package Name"
+          },
+          "package_format": {
+            "type": "string",
+            "title": "Package Format",
+            "default": "ringcraft_internal"
+          },
+          "package_schema_version": {
+            "type": "string",
+            "title": "Package Schema Version",
+            "default": "1.0.0"
+          },
+          "package_checksum": {
+            "type": "string",
+            "title": "Package Checksum"
+          },
+          "package_size_bytes": {
+            "type": "integer",
+            "title": "Package Size Bytes"
+          },
+          "package_base64": {
+            "type": "string",
+            "title": "Package Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "package_id",
+          "workflow_version_id",
+          "package_name",
+          "package_checksum",
+          "package_size_bytes",
+          "package_base64"
+        ],
+        "title": "PackageExportResponse"
+      },
+      "PackageImportRequest": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "package_base64": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Package Base64"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "LOCAL",
+              "CLOUD"
+            ],
+            "title": "Source Type",
+            "default": "LOCAL"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "package_base64"
+        ],
+        "title": "PackageImportRequest"
+      },
+      "PackageImportResponse": {
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "title": "Package Id"
+          },
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "workflow_name": {
+            "type": "string",
+            "title": "Workflow Name"
+          },
+          "package_checksum": {
+            "type": "string",
+            "title": "Package Checksum"
+          },
+          "validation_status": {
+            "$ref": "#/components/schemas/PackageValidationStatus"
+          },
+          "required_binding_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Binding Keys"
+          },
+          "required_permissions_count": {
+            "type": "integer",
+            "title": "Required Permissions Count",
+            "default": 0
+          },
+          "inherited_permissions_count": {
+            "type": "integer",
+            "title": "Inherited Permissions Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "package_id",
+          "workflow_id",
+          "workflow_version_id",
+          "workflow_name",
+          "package_checksum",
+          "validation_status"
+        ],
+        "title": "PackageImportResponse"
+      },
+      "PackageInstallRequest": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "goal_override": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Override"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "workflow_version_id"
+        ],
+        "title": "PackageInstallRequest"
+      },
+      "PackageInstallResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "clarification_required",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "execution_plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Plan Id"
+          },
+          "plan_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Hash"
+          },
+          "missing_bindings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Bindings"
+          },
+          "clarification_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clarification Requirements"
+          },
+          "requires_fresh_consent": {
+            "type": "boolean",
+            "title": "Requires Fresh Consent",
+            "default": true
+          },
+          "inherited_permissions_count": {
+            "type": "integer",
+            "title": "Inherited Permissions Count",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "workflow_version_id"
+        ],
+        "title": "PackageInstallResponse"
+      },
+      "PackageValidationStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING_VALIDATION",
+          "VALIDATED",
+          "REJECTED",
+          "UNSUPPORTED"
+        ],
+        "title": "PackageValidationStatus"
       },
       "PermissionConsentItem": {
         "properties": {

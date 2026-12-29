@@ -56,6 +56,12 @@ Common codes: `VALIDATION_ERROR` (`422`), `UNAUTHORIZED` (`401`), `INVALID_TOKEN
 | `GET` | `/api/v1/runs/{run_id}/artifacts` | **Yes** | `200`, `401`, `404` | Retrieve sanitised execution artifact metadata and checksums |
 | `POST` | `/api/v1/runs/{run_id}/verify` | **Yes** | `200`, `401`, `404` | Run deterministic post-execution verification on outputs and archives |
 | `GET` | `/api/v1/runs/{run_id}/report` | **Yes** | `200`, `401`, `404` | Generate structured bilingual (en/hi) execution report |
+| `POST` | `/api/v1/packages/export` | **Yes** | `200`, `401`, `404`, `422` | Export a portable `.ringflow` package (no secrets, paths, or grants) |
+| `POST` | `/api/v1/packages/import` | **Yes** | `201`, `401`, `404`, `422` | Validate and import a `.ringflow` package into a local profile |
+| `POST` | `/api/v1/packages/install` | **Yes** | `200`, `401`, `404`, `422` | Resolve target profile bindings and draft an ExecutionPlan requiring fresh consent |
+| `POST` | `/api/v1/cloud/workflows/{id}/publish` | **Firebase** | `200`, `401`, `404`, `409` | Publish an immutable cloud workflow to public discovery |
+| `GET` | `/api/v1/cloud/discover` | **Firebase** | `200`, `401` | Discover published public workflows (drafts remain private) |
+| `POST` | `/api/v1/cloud/discover/{id}/versions/{vid}/import` | **Firebase** | `200`, `401`, `404` | Import a published immutable cloud workflow version to user library |
 
 ### Example: `GET /api/v1/capabilities`
 ```json

@@ -13,6 +13,7 @@ from backend.schemas.cloud import (
     CloudProfileUpdate,
     CloudStatusResponse,
     CloudWorkflowCreate,
+    CloudWorkflowLibraryEntry,
     CloudWorkflowRead,
     CloudWorkflowVersionCreate,
     CloudWorkflowVersionRead,
@@ -144,3 +145,71 @@ def get_cloud_workflow_version(
     service: CloudWorkflowService = Depends(get_cloud_service),
 ) -> CloudWorkflowVersionRead:
     return service.get_workflow_version(principal, workflow_id, version_id)
+
+
+@router.post(
+    "/cloud/workflows/{workflow_id}/publish",
+    response_model=CloudWorkflowRead,
+    tags=["Cloud Sharing"],
+)
+def publish_cloud_workflow(
+    workflow_id: str,
+    principal: AuthenticatedPrincipal = Depends(get_current_principal),
+    service: CloudWorkflowService = Depends(get_cloud_service),
+) -> CloudWorkflowRead:
+    return service.publish_workflow(principal, workflow_id)
+
+
+@router.get(
+    "/cloud/discover",
+    response_model=list[CloudWorkflowRead],
+    tags=["Cloud Sharing"],
+)
+def discover_shared_workflows(
+    category: str | None = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=50),
+    _principal: AuthenticatedPrincipal = Depends(get_current_principal),
+    service: CloudWorkflowService = Depends(get_cloud_service),
+) -> list[CloudWorkflowRead]:
+    return service.discover_public_workflows(category=category, limit=limit)
+
+
+@router.get(
+    "/cloud/discover/{workflow_id}/versions/{version_id}",
+    response_model=CloudWorkflowVersionRead,
+    tags=["Cloud Sharing"],
+)
+def get_shared_workflow_version(
+    workflow_id: str,
+    version_id: str,
+    _principal: AuthenticatedPrincipal = Depends(get_current_principal),
+    service: CloudWorkflowService = Depends(get_cloud_service),
+) -> CloudWorkflowVersionRead:
+    return service.get_public_workflow_version(workflow_id, version_id)
+
+
+@router.post(
+    "/cloud/discover/{workflow_id}/versions/{version_id}/import",
+    response_model=CloudWorkflowVersionRead,
+    tags=["Cloud Sharing"],
+)
+def import_shared_workflow_version(
+    workflow_id: str,
+    version_id: str,
+    principal: AuthenticatedPrincipal = Depends(get_current_principal),
+    service: CloudWorkflowService = Depends(get_cloud_service),
+) -> CloudWorkflowVersionRead:
+    return service.import_shared_version(principal, workflow_id, version_id)
+
+
+@router.get(
+    "/cloud/library",
+    response_model=list[CloudWorkflowLibraryEntry],
+    tags=["Cloud Sharing"],
+)
+def list_my_cloud_library(
+    limit: int = Query(default=25, ge=1, le=50),
+    principal: AuthenticatedPrincipal = Depends(get_current_principal),
+    service: CloudWorkflowService = Depends(get_cloud_service),
+) -> list[CloudWorkflowLibraryEntry]:
+    return service.list_my_library(principal, limit=limit)
