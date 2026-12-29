@@ -1,4 +1,4 @@
-"""Capability discovery endpoint reflecting actual Phase 02 implementation status."""
+"""Capability discovery endpoint reflecting actual Phase 03 implementation status."""
 
 from __future__ import annotations
 
@@ -21,6 +21,11 @@ def get_capabilities(settings: Settings = Depends(get_settings)) -> Capabilities
         execution_enabled=False,
         capabilities=CapabilitiesMap(
             synthetic_sandbox="available",
+            local_database="available",
+            domain_persistence="available",
+            workflow_versioning_foundation="available",
+            execution_plan_persistence="available",
+            approval_persistence="available",
             workflow_creation="not_available",
             dry_run="not_available",
             workflow_execution="disabled",
@@ -29,7 +34,6 @@ def get_capabilities(settings: Settings = Depends(get_settings)) -> Capabilities
             package_import="not_available",
             package_export="not_available",
             rings_integration="available" if settings.RINGS_ENABLED else "blocked",
-            local_database="available",
         ),
         supported_product_languages=["en", "hi"],
         implemented_api_languages=["en"],

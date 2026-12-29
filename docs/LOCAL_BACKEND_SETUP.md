@@ -26,10 +26,13 @@ py -3.11 -m venv .venv
 2. **Local API Token:** Set `LOCAL_API_TOKEN` in `.env` for local testing (or leave blank to auto-generate an ephemeral token per process start).
 3. **LLM Keys:** Optional for Phase 02. The FastAPI server starts and passes health/readiness checks without `GROQ_API_KEY` or `GEMINI_API_KEY`.
 
-## 4. Database Configuration
+## 4. Database Configuration & Migrations (Alembic)
 - Default `DATABASE_URL`: `sqlite:///./runtime_data/ringcraft.db`
-- Created automatically inside `runtime_data/` on startup with SQLite `PRAGMA foreign_keys=ON`.
-- Existing databases are never overwritten on startup.
+- Apply schema migrations before starting or checking `/api/v1/health/ready`:
+  ```powershell
+  .\.venv\Scripts\python.exe -m alembic upgrade head
+  ```
+- Existing databases are never overwritten on startup. FastAPI `/api/v1/health/ready` returns `503` if migrations have not been applied.
 
 ## 5. Starting the Backend Server
 ```powershell

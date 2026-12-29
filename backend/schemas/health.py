@@ -12,15 +12,28 @@ class HealthResponse(BaseModel):
     version: str
 
 
+SchemaStatus = Literal[
+    "current",
+    "migration_required",
+    "uninitialized",
+    "incompatible",
+    "unknown",
+]
+
+
 class ReadinessChecks(BaseModel):
     database: Literal["available", "unavailable"]
     configuration: Literal["valid", "invalid"]
     runtime_storage: Literal["available", "unavailable"]
+    schema_status: SchemaStatus = "unknown"
+    migration_revision: str | None = None
+    expected_revision: str | None = None
 
 
 class ReadinessResponse(BaseModel):
     status: Literal["ready", "not_ready"]
     checks: ReadinessChecks
+    migration_hint: str | None = None
 
 
 class ProviderStatusItem(BaseModel):

@@ -9,7 +9,7 @@ from backend.core.config import Settings
 from backend.main import create_app
 
 
-def test_capabilities_reflect_phase_02_boundaries(tmp_path: Path) -> None:
+def test_capabilities_reflect_phase_03_boundaries(tmp_path: Path) -> None:
     settings = Settings(
         DATA_DIR=tmp_path / "data",
         DATABASE_URL=f"sqlite:///{(tmp_path / 'data' / 'cap.db').as_posix()}",
@@ -26,6 +26,10 @@ def test_capabilities_reflect_phase_02_boundaries(tmp_path: Path) -> None:
         caps = body["capabilities"]
         assert caps["synthetic_sandbox"] == "available"
         assert caps["local_database"] == "available"
+        assert caps["domain_persistence"] == "available"
+        assert caps["workflow_versioning_foundation"] == "available"
+        assert caps["execution_plan_persistence"] == "available"
+        assert caps["approval_persistence"] == "available"
         assert caps["workflow_execution"] == "disabled"
         assert caps["rings_integration"] == "blocked"
         assert caps["rollback"] == "not_available"

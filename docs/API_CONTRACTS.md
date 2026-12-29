@@ -51,6 +51,11 @@ Common codes: `VALIDATION_ERROR` (`422`), `UNAUTHORIZED` (`401`), `INVALID_TOKEN
   "execution_enabled": false,
   "capabilities": {
     "synthetic_sandbox": "available",
+    "local_database": "available",
+    "domain_persistence": "available",
+    "workflow_versioning_foundation": "available",
+    "execution_plan_persistence": "available",
+    "approval_persistence": "available",
     "workflow_creation": "not_available",
     "dry_run": "not_available",
     "workflow_execution": "disabled",
@@ -58,8 +63,7 @@ Common codes: `VALIDATION_ERROR` (`422`), `UNAUTHORIZED` (`401`), `INVALID_TOKEN
     "rollback": "not_available",
     "package_import": "not_available",
     "package_export": "not_available",
-    "rings_integration": "blocked",
-    "local_database": "available"
+    "rings_integration": "blocked"
   },
   "supported_product_languages": ["en", "hi"],
   "implemented_api_languages": ["en"]

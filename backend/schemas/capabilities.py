@@ -11,6 +11,11 @@ CapabilityState = Literal["available", "not_available", "disabled", "blocked"]
 
 class CapabilitiesMap(BaseModel):
     synthetic_sandbox: CapabilityState
+    local_database: CapabilityState
+    domain_persistence: CapabilityState
+    workflow_versioning_foundation: CapabilityState
+    execution_plan_persistence: CapabilityState
+    approval_persistence: CapabilityState
     workflow_creation: CapabilityState
     dry_run: CapabilityState
     workflow_execution: CapabilityState
@@ -19,7 +24,6 @@ class CapabilitiesMap(BaseModel):
     package_import: CapabilityState
     package_export: CapabilityState
     rings_integration: CapabilityState
-    local_database: CapabilityState
 
 
 class CapabilitiesResponse(BaseModel):

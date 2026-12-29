@@ -201,6 +201,56 @@
             ],
             "title": "Synthetic Sandbox"
           },
+          "local_database": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Local Database"
+          },
+          "domain_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Domain Persistence"
+          },
+          "workflow_versioning_foundation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Workflow Versioning Foundation"
+          },
+          "execution_plan_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Execution Plan Persistence"
+          },
+          "approval_persistence": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Approval Persistence"
+          },
           "workflow_creation": {
             "type": "string",
             "enum": [
@@ -280,21 +330,16 @@
               "blocked"
             ],
             "title": "Rings Integration"
-          },
-          "local_database": {
-            "type": "string",
-            "enum": [
-              "available",
-              "not_available",
-              "disabled",
-              "blocked"
-            ],
-            "title": "Local Database"
           }
         },
         "type": "object",
         "required": [
           "synthetic_sandbox",
+          "local_database",
+          "domain_persistence",
+          "workflow_versioning_foundation",
+          "execution_plan_persistence",
+          "approval_persistence",
           "workflow_creation",
           "dry_run",
           "workflow_execution",
@@ -302,8 +347,7 @@
           "rollback",
           "package_import",
           "package_export",
-          "rings_integration",
-          "local_database"
+          "rings_integration"
         ],
         "title": "CapabilitiesMap"
       },
@@ -480,6 +524,40 @@
               "unavailable"
             ],
             "title": "Runtime Storage"
+          },
+          "schema_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "migration_required",
+              "uninitialized",
+              "incompatible",
+              "unknown"
+            ],
+            "title": "Schema Status",
+            "default": "unknown"
+          },
+          "migration_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Revision"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
           }
         },
         "type": "object",
@@ -502,6 +580,17 @@
           },
           "checks": {
             "$ref": "#/components/schemas/ReadinessChecks"
+          },
+          "migration_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration Hint"
           }
         },
         "type": "object",
