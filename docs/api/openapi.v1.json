@@ -1,0 +1,637 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RingCraft Local API",
+    "description": "Phase 02 local-first FastAPI foundation for RingCraft. Workflow execution and Rings integration remain disabled/blocked in this phase.",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness check",
+        "operationId": "get_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness check",
+        "operationId": "get_readiness_api_v1_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/providers": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "LLM provider configuration & dependency status",
+        "operationId": "get_providers_api_v1_health_providers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvidersStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/version": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Application & API version",
+        "operationId": "get_version_api_v1_version_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/capabilities": {
+      "get": {
+        "tags": [
+          "Capabilities"
+        ],
+        "summary": "Discover implemented API capabilities",
+        "operationId": "get_capabilities_api_v1_capabilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/generate": {
+      "post": {
+        "tags": [
+          "Synthetic Sandbox"
+        ],
+        "summary": "Generate an isolated synthetic test workspace",
+        "operationId": "create_sandbox_api_v1_sandbox_generate_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxGenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxGenerateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CapabilitiesMap": {
+        "properties": {
+          "synthetic_sandbox": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Synthetic Sandbox"
+          },
+          "workflow_creation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Workflow Creation"
+          },
+          "dry_run": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Dry Run"
+          },
+          "workflow_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Workflow Execution"
+          },
+          "human_approval": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Human Approval"
+          },
+          "rollback": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Rollback"
+          },
+          "package_import": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Package Import"
+          },
+          "package_export": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Package Export"
+          },
+          "rings_integration": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Rings Integration"
+          },
+          "local_database": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Local Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "synthetic_sandbox",
+          "workflow_creation",
+          "dry_run",
+          "workflow_execution",
+          "human_approval",
+          "rollback",
+          "package_import",
+          "package_export",
+          "rings_integration",
+          "local_database"
+        ],
+        "title": "CapabilitiesMap"
+      },
+      "CapabilitiesResponse": {
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "default": "v1"
+          },
+          "execution_enabled": {
+            "type": "boolean",
+            "title": "Execution Enabled",
+            "default": false
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/CapabilitiesMap"
+          },
+          "supported_product_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Product Languages"
+          },
+          "implemented_api_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Implemented Api Languages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capabilities",
+          "supported_product_languages",
+          "implemented_api_languages"
+        ],
+        "title": "CapabilitiesResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "version"
+        ],
+        "title": "HealthResponse"
+      },
+      "ProviderStatusItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "groq",
+              "gemini",
+              "ollama"
+            ],
+            "title": "Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "dependency_available": {
+            "type": "boolean",
+            "title": "Dependency Available"
+          },
+          "reachable": {
+            "type": "string",
+            "const": "not_checked",
+            "title": "Reachable",
+            "default": "not_checked"
+          },
+          "authentication_verified": {
+            "type": "string",
+            "const": "not_verified",
+            "title": "Authentication Verified",
+            "default": "not_verified"
+          },
+          "model_compatibility_verified": {
+            "type": "string",
+            "const": "not_verified",
+            "title": "Model Compatibility Verified",
+            "default": "not_verified"
+          },
+          "verification_status": {
+            "type": "string",
+            "const": "not_verified",
+            "title": "Verification Status",
+            "default": "not_verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "model",
+          "configured",
+          "dependency_available"
+        ],
+        "title": "ProviderStatusItem"
+      },
+      "ProvidersStatusResponse": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatusItem"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers"
+        ],
+        "title": "ProvidersStatusResponse"
+      },
+      "ReadinessChecks": {
+        "properties": {
+          "database": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Database"
+          },
+          "configuration": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "invalid"
+            ],
+            "title": "Configuration"
+          },
+          "runtime_storage": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Runtime Storage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "database",
+          "configuration",
+          "runtime_storage"
+        ],
+        "title": "ReadinessChecks"
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/ReadinessChecks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "ReadinessResponse"
+      },
+      "SandboxGenerateRequest": {
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "mutated",
+              "security"
+            ],
+            "title": "Scenario",
+            "description": "Synthetic workspace scenario to generate",
+            "default": "normal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SandboxGenerateRequest"
+      },
+      "SandboxGenerateResponse": {
+        "properties": {
+          "sandbox_id": {
+            "type": "string",
+            "title": "Sandbox Id"
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "mutated",
+              "security"
+            ],
+            "title": "Scenario"
+          },
+          "status": {
+            "type": "string",
+            "const": "created",
+            "title": "Status",
+            "default": "created"
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Entry Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sandbox_id",
+          "scenario",
+          "entry_count"
+        ],
+        "title": "SandboxGenerateResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VersionResponse": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version",
+            "default": "v1"
+          },
+          "rings_enabled": {
+            "type": "boolean",
+            "title": "Rings Enabled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "version"
+        ],
+        "title": "VersionResponse"
+      }
+    }
+  }
+}
