@@ -18,6 +18,13 @@ class CapabilitiesMap(BaseModel):
     approval_persistence: CapabilityState
     local_domain_persistence: CapabilityState
     local_execution: CapabilityState
+    deterministic_policy_engine: CapabilityState
+    filesystem_scope_validation: CapabilityState
+    permission_evaluation: CapabilityState
+    plan_integrity_validation: CapabilityState
+    approval_policy_evaluation: CapabilityState
+    guarded_tool_execution: CapabilityState
+    rollback_execution: CapabilityState
     firebase_authentication: CapabilityState
     cloud_profiles: CapabilityState
     cloud_workflow_library: CapabilityState

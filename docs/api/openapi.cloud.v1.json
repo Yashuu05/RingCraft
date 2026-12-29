@@ -761,6 +761,76 @@
             ],
             "title": "Local Execution"
           },
+          "deterministic_policy_engine": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Deterministic Policy Engine"
+          },
+          "filesystem_scope_validation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Filesystem Scope Validation"
+          },
+          "permission_evaluation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Permission Evaluation"
+          },
+          "plan_integrity_validation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Plan Integrity Validation"
+          },
+          "approval_policy_evaluation": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Approval Policy Evaluation"
+          },
+          "guarded_tool_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Guarded Tool Execution"
+          },
+          "rollback_execution": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "disabled",
+              "blocked"
+            ],
+            "title": "Rollback Execution"
+          },
           "firebase_authentication": {
             "type": "string",
             "enum": [
@@ -912,6 +982,13 @@
           "approval_persistence",
           "local_domain_persistence",
           "local_execution",
+          "deterministic_policy_engine",
+          "filesystem_scope_validation",
+          "permission_evaluation",
+          "plan_integrity_validation",
+          "approval_policy_evaluation",
+          "guarded_tool_execution",
+          "rollback_execution",
           "firebase_authentication",
           "cloud_profiles",
           "cloud_workflow_library",

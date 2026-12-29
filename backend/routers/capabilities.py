@@ -1,4 +1,4 @@
-"""Capability discovery endpoint reflecting actual Phase 03B mode & feature status."""
+"""Capability discovery endpoint reflecting actual Phase 04 mode & feature status."""
 
 from __future__ import annotations
 
@@ -32,6 +32,13 @@ def get_capabilities(settings: Settings = Depends(get_settings)) -> Capabilities
             approval_persistence="available" if is_local_or_test else "disabled",
             local_domain_persistence="available" if is_local_or_test else "disabled",
             local_execution="disabled",
+            deterministic_policy_engine="available",
+            filesystem_scope_validation="available",
+            permission_evaluation="available",
+            plan_integrity_validation="available",
+            approval_policy_evaluation="available",
+            guarded_tool_execution="not_available",
+            rollback_execution="not_available",
             firebase_authentication="available" if (settings.FIREBASE_ENABLED and settings.FIREBASE_AUTH_ENABLED) else "not_available",
             cloud_profiles="available" if cloud_ready else "not_available",
             cloud_workflow_library="available" if cloud_ready else "not_available",
