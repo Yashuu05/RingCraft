@@ -43,6 +43,9 @@ Common codes: `VALIDATION_ERROR` (`422`), `UNAUTHORIZED` (`401`), `INVALID_TOKEN
 | `GET` | `/api/v1/version` | No | `200` | Service version & `rings_enabled` flag |
 | `GET` | `/api/v1/capabilities` | No | `200` | Implemented feature flags for UI gating |
 | `POST` | `/api/v1/sandbox/generate` | **Yes** | `201`, `401`, `403`, `422`, `429` | Create isolated synthetic workspace |
+| `POST` | `/api/v1/plans/dry-run` | **Yes** | `200`, `401`, `404`, `409`, `422` | Preview execution plan without mutations |
+| `POST` | `/api/v1/plans/consent` | **Yes** | `200`, `401`, `403`, `404`, `409` | Record explicit permission grant/denial |
+| `POST` | `/api/v1/plans/approve` | **Yes** | `200`, `401`, `404`, `409` | Approve exact previewed execution plan |
 
 ### Example: `GET /api/v1/capabilities`
 ```json

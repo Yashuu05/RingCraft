@@ -750,6 +750,231 @@
           }
         }
       }
+    },
+    "/api/v1/plans/dry-run": {
+      "post": {
+        "tags": [
+          "Dry-Run & Consent"
+        ],
+        "summary": "Preview execution plan without mutations",
+        "operationId": "dry_run_plan_api_v1_plans_dry_run_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DryRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunPreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/consent": {
+      "post": {
+        "tags": [
+          "Dry-Run & Consent"
+        ],
+        "summary": "Record explicit permission consent",
+        "operationId": "grant_plan_consent_api_v1_plans_consent_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionConsentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/approve": {
+      "post": {
+        "tags": [
+          "Dry-Run & Consent"
+        ],
+        "summary": "Approve exact previewed execution plan",
+        "operationId": "approve_execution_plan_api_v1_plans_approve_post",
+        "parameters": [
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanApprovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanApprovalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1551,6 +1776,229 @@
         ],
         "title": "CloudWorkflowVersionRead"
       },
+      "DryRunPreviewResponse": {
+        "properties": {
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "plan_revision": {
+            "type": "integer",
+            "title": "Plan Revision"
+          },
+          "plan_hash": {
+            "type": "string",
+            "title": "Plan Hash"
+          },
+          "plan_status": {
+            "$ref": "#/components/schemas/ExecutionPlanStatus"
+          },
+          "environment_fingerprint": {
+            "type": "string",
+            "title": "Environment Fingerprint"
+          },
+          "environment_changed": {
+            "type": "boolean",
+            "title": "Environment Changed"
+          },
+          "can_approve": {
+            "type": "boolean",
+            "title": "Can Approve"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/DryRunStepPreview"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "expected_outputs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Expected Outputs"
+          },
+          "required_permissions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Required Permissions"
+          },
+          "missing_permissions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Missing Permissions"
+          },
+          "blocked_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocked Actions"
+          },
+          "approval_required_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approval Required Steps"
+          },
+          "rollback_available": {
+            "type": "boolean",
+            "title": "Rollback Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_plan_id",
+          "workflow_version_id",
+          "plan_revision",
+          "plan_hash",
+          "plan_status",
+          "environment_fingerprint",
+          "environment_changed",
+          "can_approve",
+          "steps",
+          "expected_outputs",
+          "required_permissions",
+          "missing_permissions",
+          "blocked_actions",
+          "approval_required_steps",
+          "rollback_available"
+        ],
+        "title": "DryRunPreviewResponse"
+      },
+      "DryRunRequest": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "execution_plan_id"
+        ],
+        "title": "DryRunRequest"
+      },
+      "DryRunStepPreview": {
+        "properties": {
+          "step_key": {
+            "type": "string",
+            "title": "Step Key"
+          },
+          "sequence_number": {
+            "type": "integer",
+            "title": "Sequence Number"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "dependency_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dependency Keys"
+          },
+          "affected_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected Paths"
+          },
+          "planned_destinations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Planned Destinations"
+          },
+          "required_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Permissions"
+          },
+          "risk_level": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "approval_required": {
+            "type": "boolean",
+            "title": "Approval Required"
+          },
+          "policy_status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "MISSING_CONSENT",
+              "BLOCKED"
+            ],
+            "title": "Policy Status"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "rollback_supported": {
+            "type": "boolean",
+            "title": "Rollback Supported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step_key",
+          "sequence_number",
+          "action",
+          "dependency_keys",
+          "affected_paths",
+          "planned_destinations",
+          "required_permissions",
+          "risk_level",
+          "approval_required",
+          "policy_status",
+          "reason_code",
+          "message",
+          "rollback_supported"
+        ],
+        "title": "DryRunStepPreview"
+      },
+      "ExecutionPlanStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "REJECTED",
+          "SUPERSEDED",
+          "EXPIRED"
+        ],
+        "title": "ExecutionPlanStatus"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1587,6 +2035,315 @@
           "version"
         ],
         "title": "HealthResponse"
+      },
+      "PermissionConsentItem": {
+        "properties": {
+          "resource_reference": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Resource Reference"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/PermissionOperation"
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Scope"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "DENIED"
+            ],
+            "title": "Decision"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource_reference",
+          "operation",
+          "scope",
+          "decision"
+        ],
+        "title": "PermissionConsentItem"
+      },
+      "PermissionConsentRequest": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          },
+          "expected_plan_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Expected Plan Hash"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionConsentItem"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Decisions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "execution_plan_id",
+          "expected_plan_hash",
+          "decisions"
+        ],
+        "title": "PermissionConsentRequest"
+      },
+      "PermissionConsentResponse": {
+        "properties": {
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          },
+          "plan_hash": {
+            "type": "string",
+            "title": "Plan Hash"
+          },
+          "granted_count": {
+            "type": "integer",
+            "title": "Granted Count"
+          },
+          "denied_count": {
+            "type": "integer",
+            "title": "Denied Count"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionGrantRead"
+            },
+            "type": "array",
+            "title": "Grants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_plan_id",
+          "plan_hash",
+          "granted_count",
+          "denied_count",
+          "grants"
+        ],
+        "title": "PermissionConsentResponse"
+      },
+      "PermissionGrantRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "execution_plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Plan Id"
+          },
+          "resource_reference": {
+            "type": "string",
+            "title": "Resource Reference"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/PermissionOperation"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PermissionGrantStatus"
+          },
+          "grant_fingerprint": {
+            "type": "string",
+            "title": "Grant Fingerprint"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "granted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "profile_id",
+          "workflow_version_id",
+          "execution_plan_id",
+          "resource_reference",
+          "operation",
+          "scope",
+          "status",
+          "grant_fingerprint",
+          "created_at",
+          "granted_at",
+          "expires_at",
+          "revoked_at"
+        ],
+        "title": "PermissionGrantRead"
+      },
+      "PermissionGrantStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "GRANTED",
+          "DENIED",
+          "REVOKED",
+          "EXPIRED"
+        ],
+        "title": "PermissionGrantStatus"
+      },
+      "PermissionOperation": {
+        "type": "string",
+        "enum": [
+          "READ",
+          "CREATE",
+          "WRITE",
+          "COPY",
+          "MOVE",
+          "RENAME",
+          "DELETE",
+          "ARCHIVE",
+          "APPLICATION_ACTION"
+        ],
+        "title": "PermissionOperation"
+      },
+      "PlanApprovalRequest": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          },
+          "expected_plan_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Expected Plan Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "execution_plan_id",
+          "expected_plan_hash"
+        ],
+        "title": "PlanApprovalRequest"
+      },
+      "PlanApprovalResponse": {
+        "properties": {
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          },
+          "plan_hash": {
+            "type": "string",
+            "title": "Plan Hash"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExecutionPlanStatus"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_plan_id",
+          "plan_hash",
+          "status",
+          "approved_at"
+        ],
+        "title": "PlanApprovalResponse"
       },
       "PortableWorkflowDefinition": {
         "properties": {
@@ -1838,6 +2595,16 @@
           "checks"
         ],
         "title": "ReadinessResponse"
+      },
+      "RiskLevel": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ],
+        "title": "RiskLevel"
       },
       "SandboxGenerateRequest": {
         "properties": {
