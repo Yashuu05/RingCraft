@@ -43,4 +43,4 @@ def test_capabilities_reflect_phase_03_boundaries(tmp_path: Path) -> None:
         assert caps["rollback"] == "available"
         assert caps["rings_integration"] == "blocked"
         assert body["supported_product_languages"] == ["en", "hi"]
-        assert body["implemented_api_languages"] == ["en"]
+        assert body["implemented_api_languages"] == ["en", "hi"]

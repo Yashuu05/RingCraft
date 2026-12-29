@@ -52,6 +52,10 @@ Common codes: `VALIDATION_ERROR` (`422`), `UNAUTHORIZED` (`401`), `INVALID_TOKEN
 | `POST` | `/api/v1/runs/{run_id}/approvals/{approval_id}` | **Yes** | `200`, `401`, `404`, `409` | Approve or reject a paused HITL action and resume or block |
 | `POST` | `/api/v1/runs/{run_id}/cancel` | **Yes** | `200`, `401`, `404`, `409` | Cancel a pending, running, or waiting-approval run |
 | `POST` | `/api/v1/runs/{run_id}/rollback` | **Yes** | `200`, `401`, `404`, `409` | Roll back executed mutations in reverse order |
+| `GET` | `/api/v1/runs/{run_id}/logs` | **Yes** | `200`, `401`, `404` | Retrieve sanitised append-only audit log events for a run |
+| `GET` | `/api/v1/runs/{run_id}/artifacts` | **Yes** | `200`, `401`, `404` | Retrieve sanitised execution artifact metadata and checksums |
+| `POST` | `/api/v1/runs/{run_id}/verify` | **Yes** | `200`, `401`, `404` | Run deterministic post-execution verification on outputs and archives |
+| `GET` | `/api/v1/runs/{run_id}/report` | **Yes** | `200`, `401`, `404` | Generate structured bilingual (en/hi) execution report |
 
 ### Example: `GET /api/v1/capabilities`
 ```json

@@ -16,7 +16,14 @@ from backend.schemas.execution import (
     StartRunRequest,
     WorkflowRunDetailResponse,
 )
+from backend.schemas.reporting import (
+    AuditLogRead,
+    ExecutionArtifactRead,
+    ExecutionReportResponse,
+    RunVerificationResponse,
+)
 from backend.services.execution_service import ControlledExecutionService
+from backend.services.reporting_service import VerificationAndReportingService
 from backend.services.rollback_service import RollbackResult
 
 router = APIRouter(
@@ -105,3 +112,58 @@ def rollback_workflow_run(
 ) -> RollbackResult:
     req_id = getattr(request.state, "request_id", None)
     return _service(db, settings).rollback_run(run_id=run_id, payload=payload, request_id=req_id)
+
+
+@router.get("/{run_id}/logs", response_model=list[AuditLogRead])
+def get_run_audit_logs(
+    run_id: str,
+    profile_id: str,
+    limit: int = 200,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+) -> list[AuditLogRead]:
+    return VerificationAndReportingService(db).list_audit_logs(
+        run_id=run_id,
+        profile_id=profile_id,
+        limit=min(max(limit, 1), 500),
+        offset=max(offset, 0),
+    )
+
+
+@router.get("/{run_id}/artifacts", response_model=list[ExecutionArtifactRead])
+def get_run_artifacts(
+    run_id: str,
+    profile_id: str,
+    db: Session = Depends(get_db),
+) -> list[ExecutionArtifactRead]:
+    return VerificationAndReportingService(db).list_artifacts(
+        run_id=run_id,
+        profile_id=profile_id,
+    )
+
+
+@router.post("/{run_id}/verify", response_model=RunVerificationResponse)
+def verify_workflow_run(
+    run_id: str,
+    profile_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> RunVerificationResponse:
+    req_id = getattr(request.state, "request_id", None)
+    return VerificationAndReportingService(db).verify_run(
+        run_id=run_id,
+        profile_id=profile_id,
+        request_id=req_id,
+    )
+
+
+@router.get("/{run_id}/report", response_model=ExecutionReportResponse)
+def get_workflow_run_report(
+    run_id: str,
+    profile_id: str,
+    db: Session = Depends(get_db),
+) -> ExecutionReportResponse:
+    return VerificationAndReportingService(db).generate_report(
+        run_id=run_id,
+        profile_id=profile_id,
+    )

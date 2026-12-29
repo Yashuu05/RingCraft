@@ -1481,6 +1481,366 @@
           }
         }
       }
+    },
+    "/api/v1/runs/{run_id}/logs": {
+      "get": {
+        "tags": [
+          "Controlled Execution & HITL"
+        ],
+        "summary": "Get Run Audit Logs",
+        "operationId": "get_run_audit_logs_api_v1_runs__run_id__logs_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogRead"
+                  },
+                  "title": "Response Get Run Audit Logs Api V1 Runs  Run Id  Logs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/artifacts": {
+      "get": {
+        "tags": [
+          "Controlled Execution & HITL"
+        ],
+        "summary": "Get Run Artifacts",
+        "operationId": "get_run_artifacts_api_v1_runs__run_id__artifacts_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExecutionArtifactRead"
+                  },
+                  "title": "Response Get Run Artifacts Api V1 Runs  Run Id  Artifacts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/verify": {
+      "post": {
+        "tags": [
+          "Controlled Execution & HITL"
+        ],
+        "summary": "Verify Workflow Run",
+        "operationId": "verify_workflow_run_api_v1_runs__run_id__verify_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunVerificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/report": {
+      "get": {
+        "tags": [
+          "Controlled Execution & HITL"
+        ],
+        "summary": "Get Workflow Run Report",
+        "operationId": "get_workflow_run_report_api_v1_runs__run_id__report_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "X-RingCraft-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Ringcraft-Token"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1494,6 +1854,103 @@
           "EXTERNAL_COMMUNICATION"
         ],
         "title": "ApprovalType"
+      },
+      "ArtifactType": {
+        "type": "string",
+        "enum": [
+          "SUBMISSION_ZIP",
+          "REPORT_MARKDOWN",
+          "DOCUMENT",
+          "VERIFICATION_EVIDENCE",
+          "OTHER"
+        ],
+        "title": "ArtifactType"
+      },
+      "AuditLogRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "workflow_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Run Id"
+          },
+          "step_execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Execution Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AuditSeverity"
+          },
+          "sequence_number": {
+            "type": "integer",
+            "title": "Sequence Number"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "structured_metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Structured Metadata"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type",
+          "severity",
+          "sequence_number",
+          "message",
+          "created_at"
+        ],
+        "title": "AuditLogRead"
+      },
+      "AuditSeverity": {
+        "type": "string",
+        "enum": [
+          "INFO",
+          "WARNING",
+          "ERROR",
+          "CRITICAL"
+        ],
+        "title": "AuditSeverity"
       },
       "CapabilitiesMap": {
         "properties": {
@@ -2503,6 +2960,74 @@
         ],
         "title": "DryRunStepPreview"
       },
+      "ExecutionArtifactRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "workflow_run_id": {
+            "type": "string",
+            "title": "Workflow Run Id"
+          },
+          "step_execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Execution Id"
+          },
+          "artifact_type": {
+            "$ref": "#/components/schemas/ArtifactType"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "resource_reference": {
+            "type": "string",
+            "title": "Resource Reference"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "workflow_run_id",
+          "artifact_type",
+          "display_name",
+          "resource_reference",
+          "content_type",
+          "size_bytes",
+          "checksum",
+          "verification_status",
+          "created_at"
+        ],
+        "title": "ExecutionArtifactRead"
+      },
       "ExecutionPlanStatus": {
         "type": "string",
         "enum": [
@@ -2514,6 +3039,146 @@
           "EXPIRED"
         ],
         "title": "ExecutionPlanStatus"
+      },
+      "ExecutionReportResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "workflow_version_id": {
+            "type": "string",
+            "title": "Workflow Version Id"
+          },
+          "execution_plan_id": {
+            "type": "string",
+            "title": "Execution Plan Id"
+          },
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "objective": {
+            "type": "string",
+            "title": "Objective"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SUCCEEDED",
+              "PARTIALLY_SUCCEEDED",
+              "FAILED",
+              "BLOCKED",
+              "CANCELLED",
+              "ROLLED_BACK"
+            ],
+            "title": "Outcome"
+          },
+          "run_status": {
+            "$ref": "#/components/schemas/WorkflowRunStatus"
+          },
+          "completed_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReportTaskSummary"
+            },
+            "type": "array",
+            "title": "Completed Tasks"
+          },
+          "failed_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReportTaskSummary"
+            },
+            "type": "array",
+            "title": "Failed Tasks"
+          },
+          "blocked_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReportTaskSummary"
+            },
+            "type": "array",
+            "title": "Blocked Tasks"
+          },
+          "pending_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReportTaskSummary"
+            },
+            "type": "array",
+            "title": "Pending Tasks"
+          },
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionArtifactRead"
+            },
+            "type": "array",
+            "title": "Artifacts"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/ReportPermissionRecord"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ReportApprovalRecord"
+            },
+            "type": "array",
+            "title": "Approvals"
+          },
+          "verification_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/StepVerificationEvidence"
+            },
+            "type": "array",
+            "title": "Verification Evidence"
+          },
+          "missing_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Outputs"
+          },
+          "invalid_archives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Invalid Archives"
+          },
+          "execution_duration_ms": {
+            "type": "integer",
+            "title": "Execution Duration Ms",
+            "default": 0
+          },
+          "rollback_available": {
+            "type": "boolean",
+            "title": "Rollback Available",
+            "default": false
+          },
+          "summary_en": {
+            "type": "string",
+            "title": "Summary En"
+          },
+          "summary_hi": {
+            "type": "string",
+            "title": "Summary Hi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "workflow_version_id",
+          "execution_plan_id",
+          "profile_id",
+          "objective",
+          "outcome",
+          "run_status",
+          "summary_en",
+          "summary_hi"
+        ],
+        "title": "ExecutionReportResponse"
       },
       "HITLApprovalRead": {
         "properties": {
@@ -3229,6 +3894,119 @@
         ],
         "title": "ReadinessResponse"
       },
+      "ReportApprovalRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "action_type": {
+            "type": "string",
+            "title": "Action Type"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HITLApprovalStatus"
+          },
+          "decision_reason": {
+            "type": "string",
+            "title": "Decision Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "action_type",
+          "status"
+        ],
+        "title": "ReportApprovalRecord"
+      },
+      "ReportPermissionRecord": {
+        "properties": {
+          "resource_reference": {
+            "type": "string",
+            "title": "Resource Reference"
+          },
+          "operation": {
+            "type": "string",
+            "title": "Operation"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PermissionGrantStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resource_reference",
+          "operation",
+          "scope",
+          "status"
+        ],
+        "title": "ReportPermissionRecord"
+      },
+      "ReportTaskSummary": {
+        "properties": {
+          "step_key": {
+            "type": "string",
+            "title": "Step Key"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepExecutionStatus"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step_key",
+          "action",
+          "status",
+          "verification_status"
+        ],
+        "title": "ReportTaskSummary"
+      },
       "RiskLevel": {
         "type": "string",
         "enum": [
@@ -3456,6 +4234,69 @@
         ],
         "title": "RunStepStatusRead"
       },
+      "RunVerificationResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "run_status": {
+            "$ref": "#/components/schemas/WorkflowRunStatus"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SUCCEEDED",
+              "PARTIALLY_SUCCEEDED",
+              "FAILED",
+              "BLOCKED",
+              "CANCELLED",
+              "ROLLED_BACK"
+            ],
+            "title": "Outcome"
+          },
+          "overall_verified": {
+            "type": "boolean",
+            "title": "Overall Verified"
+          },
+          "missing_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Outputs"
+          },
+          "invalid_archives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Invalid Archives"
+          },
+          "step_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/StepVerificationEvidence"
+            },
+            "type": "array",
+            "title": "Step Evidence"
+          },
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionArtifactRead"
+            },
+            "type": "array",
+            "title": "Artifacts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "run_status",
+          "outcome",
+          "overall_verified"
+        ],
+        "title": "RunVerificationResponse"
+      },
       "SandboxGenerateRequest": {
         "properties": {
           "scenario": {
@@ -3556,6 +4397,72 @@
           "ROLLED_BACK"
         ],
         "title": "StepExecutionStatus"
+      },
+      "StepVerificationEvidence": {
+        "properties": {
+          "step_key": {
+            "type": "string",
+            "title": "Step Key"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "step_status": {
+            "$ref": "#/components/schemas/StepExecutionStatus"
+          },
+          "verification_status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "checked_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checked Paths"
+          },
+          "missing_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Outputs"
+          },
+          "invalid_archives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Invalid Archives"
+          },
+          "checksums": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Checksums"
+          },
+          "postconditions_checked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Postconditions Checked"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "step_key",
+          "action",
+          "step_status",
+          "verification_status"
+        ],
+        "title": "StepVerificationEvidence"
       },
       "ValidationError": {
         "properties": {

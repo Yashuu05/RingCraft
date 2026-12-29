@@ -55,5 +55,5 @@ def get_capabilities(settings: Settings = Depends(get_settings)) -> Capabilities
             rings_integration="available" if settings.RINGS_ENABLED else "blocked",
         ),
         supported_product_languages=["en", "hi"],
-        implemented_api_languages=["en"],
+        implemented_api_languages=["en", "hi"] if is_local_or_test else ["en"],
     )

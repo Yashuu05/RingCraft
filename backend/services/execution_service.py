@@ -407,8 +407,21 @@ class ControlledExecutionService:
                 failure_code="STEP_EXECUTION_ERROR",
                 failure_summary="One or more workflow steps failed or were blocked.",
             )
+            from backend.services.reporting_service import VerificationAndReportingService
+
+            VerificationAndReportingService(self.session).verify_run_internal(
+                run,
+                request_id=request_id,
+            )
         else:
-            self.runs.transition_status(run.id, WorkflowRunStatus.COMPLETED)
+            from backend.services.reporting_service import VerificationAndReportingService
+
+            ver = VerificationAndReportingService(self.session).verify_run_internal(
+                run,
+                request_id=request_id,
+            )
+            if ver.overall_verified:
+                self.runs.transition_status(run.id, WorkflowRunStatus.COMPLETED)
 
     def decide_approval(
         self,
