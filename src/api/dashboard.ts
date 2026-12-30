@@ -38,7 +38,7 @@ export interface CloudLibraryEntry {
   workflow_id: string;
   version_id: string;
   source: string;
-  saved_at: string;
+  added_at: string | null;
 }
 
 export interface SandboxGenerateResponse {

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useTheme } from '../context/ThemeContext';
 import { navDropdowns, searchEntries } from '../data/content';
-import mark from '../assets/ringcraft-mark.png';
-import wordmark from '../assets/ringcraft-wordmark.png';
-import { ChevronDownIcon, CloseIcon, SearchIcon } from './Icons';
+import BrandLogo from './BrandLogo';
+import { ChevronDownIcon, CloseIcon, MoonIcon, SearchIcon, SunIcon } from './Icons';
 
 type DropdownKey = 'product' | 'features' | null;
 
@@ -12,15 +12,18 @@ interface HeaderProps {
 }
 
 export default function Header({ onNavigate }: HeaderProps) {
+  const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState<DropdownKey>(null);
   const [notchOffset, setNotchOffset] = useState<number>(36);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeIdx, setActiveIdx] = useState(0);
 
   const headerRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
   const productBtnRef = useRef<HTMLButtonElement>(null);
   const featuresBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -67,7 +70,6 @@ export default function Header({ onNavigate }: HeaderProps) {
     }
     const triggerEl = key === 'product' ? productBtnRef.current : featuresBtnRef.current;
     if (triggerEl) {
-      // Align notch pointer directly beneath the trigger center
       setNotchOffset(Math.max(24, Math.round(triggerEl.offsetWidth / 2)));
     }
     setSearchOpen(false);
@@ -83,18 +85,51 @@ export default function Header({ onNavigate }: HeaderProps) {
     );
   }, [query]);
 
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [query, searchOpen]);
+
   const closeAll = () => {
     setOpenMenu(null);
     setSearchOpen(false);
     setMobileOpen(false);
   };
 
+  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setSearchOpen(false);
+      searchBtnRef.current?.focus();
+      return;
+    }
+    if (e.key === 'ArrowDown' && filteredResults.length > 0) {
+      e.preventDefault();
+      setActiveIdx((i) => (i + 1) % filteredResults.length);
+      return;
+    }
+    if (e.key === 'ArrowUp' && filteredResults.length > 0) {
+      e.preventDefault();
+      setActiveIdx((i) => (i - 1 + filteredResults.length) % filteredResults.length);
+      return;
+    }
+    if (e.key === 'Enter' && filteredResults[activeIdx]) {
+      e.preventDefault();
+      const target = filteredResults[activeIdx];
+      closeAll();
+      const el = document.querySelector(target.href);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.location.hash = target.href;
+      }
+    }
+  };
+
   return (
     <header ref={headerRef} className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="container header-row">
         <a className="brand" href="#top" aria-label="RingCraft, back to top" onClick={closeAll}>
-          <img className="logo-blend brand-mark" src={mark} alt="" width={40} height={40} />
-          <img className="logo-blend brand-word" src={wordmark} alt="RingCraft" width={118} height={26} />
+          <BrandLogo variant="lockup" />
         </a>
 
         <nav id="primary-nav" className={`nav${mobileOpen ? ' is-open' : ''}`} aria-label="Primary">
@@ -163,6 +198,7 @@ export default function Header({ onNavigate }: HeaderProps) {
 
           <div className={`header-search${searchOpen ? ' is-open' : ''}`}>
             <button
+              ref={searchBtnRef}
               type="button"
               className="search-toggle"
               aria-expanded={searchOpen}
@@ -186,15 +222,20 @@ export default function Header({ onNavigate }: HeaderProps) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
                 placeholder="Jump to feature, safety, or step…"
                 tabIndex={searchOpen ? 0 : -1}
               />
               {searchOpen && (
                 <ul className="search-results" role="listbox" aria-label="Matching sections">
                   {filteredResults.length > 0 ? (
-                    filteredResults.map((item) => (
-                      <li key={item.title} role="option" aria-selected={false}>
-                        <a href={item.href} onClick={closeAll}>
+                    filteredResults.map((item, idx) => (
+                      <li key={item.title} role="option" aria-selected={idx === activeIdx}>
+                        <a
+                          href={item.href}
+                          className={idx === activeIdx ? 'is-highlighted' : undefined}
+                          onClick={closeAll}
+                        >
                           <span>{item.title}</span>
                           <span className="search-cat">{item.category}</span>
                         </a>
@@ -207,6 +248,15 @@ export default function Header({ onNavigate }: HeaderProps) {
               )}
             </div>
           </div>
+
+          <button
+            type="button"
+            className="search-toggle"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={(e) => toggleTheme(e.currentTarget)}
+          >
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
 
           <div className="nav-auth">
             <a

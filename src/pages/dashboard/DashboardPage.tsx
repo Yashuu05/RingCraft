@@ -43,6 +43,7 @@ import {
   Heading,
   Input,
   Modal,
+  Odometer,
   Select,
   SkeletonCard,
   SkeletonHandoff,
@@ -281,7 +282,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       workflow_id: workflowId,
       version_id: versionId,
       source: 'CLOUD',
-      saved_at: new Date().toISOString(),
+      added_at: new Date().toISOString(),
     };
     setLibrary([optimisticEntry, ...previous]);
 
@@ -434,28 +435,28 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
               <Card variant="elevated">
                 <CardBody>
                   <Text variant="caption">My Cloud Workflows</Text>
-                  <p className="dash-metric-val">{metrics.workflowCount}</p>
+                  <p className="dash-metric-val"><Odometer value={metrics.workflowCount} /></p>
                   <Text variant="muted">Private & published drafts</Text>
                 </CardBody>
               </Card>
               <Card variant="elevated">
                 <CardBody>
                   <Text variant="caption">Saved Library</Text>
-                  <p className="dash-metric-val">{metrics.libraryCount}</p>
+                  <p className="dash-metric-val"><Odometer value={metrics.libraryCount} /></p>
                   <Text variant="muted">Imported shared versions</Text>
                 </CardBody>
               </Card>
               <Card variant="elevated">
                 <CardBody>
                   <Text variant="caption">Community Discover</Text>
-                  <p className="dash-metric-val">{metrics.publicCount}</p>
+                  <p className="dash-metric-val"><Odometer value={metrics.publicCount} /></p>
                   <Text variant="muted">Published public workflows</Text>
                 </CardBody>
               </Card>
               <Card variant="elevated">
                 <CardBody>
                   <Text variant="caption">Configured LLM Providers</Text>
-                  <p className="dash-metric-val">{metrics.providerRatio}</p>
+                  <p className="dash-metric-val"><Odometer value={metrics.providerRatio} /></p>
                   <Text variant="muted">
                     Backend: {readiness?.status ?? 'offline / cloud'}
                   </Text>

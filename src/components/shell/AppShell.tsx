@@ -6,11 +6,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
-import mark from '../../assets/ringcraft-mark.png';
-import wordmark from '../../assets/ringcraft-wordmark.png';
-import { apiRequest, CLOUD_API_BASE_URL } from '../../api/client';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
+import BrandLogo from '../BrandLogo';
+import { apiRequest, CLOUD_API_BASE_URL, LOCAL_API_BASE_URL } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { Badge, Tabs, useToast } from '../../design-system';
 import {
   BellIcon,
@@ -21,10 +21,12 @@ import {
   HomeIcon,
   LayersIcon,
   LogOutIcon,
+  MoonIcon,
   PackageFileIcon,
   SearchIcon,
   SidebarToggleIcon,
   SlidersIcon,
+  SunIcon,
 } from '../Icons';
 
 export type ShellScope = 'all' | 'local' | 'cloud';
@@ -40,12 +42,19 @@ interface CloudWorkflowSummary {
   category: string;
 }
 
+interface LocalProfileSummary {
+  id: string;
+  display_name: string;
+}
+
 interface SearchResource {
   id: string;
   title: string;
   category: string;
   href: string;
 }
+
+const RECENT_SEARCH_KEY = 'ringcraft-recent-searches';
 
 const NAV_ITEMS = [
   { path: '/workspace', label: 'Workspace', icon: HomeIcon, scope: 'all' as const },
@@ -55,6 +64,17 @@ const NAV_ITEMS = [
   { path: '/gallery', label: 'Cloud Gallery', icon: GlobeIcon, scope: 'cloud' as const },
   { path: '/settings', label: 'Preferences', icon: SlidersIcon, scope: 'all' as const },
 ];
+
+function readRecentSearches(): string[] {
+  try {
+    const raw = sessionStorage.getItem(RECENT_SEARCH_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string').slice(0, 4) : [];
+  } catch {
+    return [];
+  }
+}
 
 interface AppShellProps {
   currentPath: string;
@@ -76,6 +96,7 @@ export default function AppShell({
     localApiToken,
     logout,
   } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const { notify } = useToast();
 
   const [collapsed, setCollapsed] = useState(false);
@@ -85,9 +106,14 @@ export default function AppShell({
   // Global expandable search over actual supported resources
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [cloudWorkflows, setCloudWorkflows] = useState<CloudWorkflowSummary[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [recentSearches, setRecentSearches] = useState<string[]>(readRecentSearches);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [remoteResources, setRemoteResources] = useState<SearchResource[]>([]);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
 
   // Origin-aware notch menus (status alerts + user profile)
   const [activeNotch, setActiveNotch] = useState<'status' | 'profile' | null>(null);
@@ -100,31 +126,86 @@ export default function AppShell({
   const profileBtnRef = useRef<HTMLButtonElement>(null);
   const notchPanelRef = useRef<HTMLDivElement>(null);
 
-  // Fetch user's real cloud workflows for global search when authenticated & cloud-ready
+  // Query real backend resources when search is open (debounced, cancellable)
   useEffect(() => {
-    let active = true;
-    if (!firebaseUser || capabilities?.capabilities?.cloud_workflow_library !== 'available') {
-      setCloudWorkflows([]);
-      return;
-    }
-    firebaseUser
-      .getIdToken()
-      .then((token) =>
-        apiRequest<CloudWorkflowSummary[]>('/cloud/workflows?limit=25', {
-          bearerToken: token,
-          baseUrl: CLOUD_API_BASE_URL,
-        }),
-      )
-      .then((items) => {
-        if (active) setCloudWorkflows(items);
-      })
-      .catch(() => {
-        if (active) setCloudWorkflows([]);
-      });
+    if (!searchOpen) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearchLoading(true);
+      setSearchError(null);
+      const collected: SearchResource[] = [];
+
+      try {
+        if (firebaseUser && capabilities?.capabilities?.cloud_workflow_library === 'available') {
+          const token = await firebaseUser.getIdToken();
+          const [mine, pub] = await Promise.allSettled([
+            apiRequest<CloudWorkflowSummary[]>('/cloud/workflows?limit=25', {
+              bearerToken: token,
+              baseUrl: CLOUD_API_BASE_URL,
+              signal: controller.signal,
+            }),
+            apiRequest<CloudWorkflowSummary[]>('/cloud/discover?limit=25', {
+              bearerToken: token,
+              baseUrl: CLOUD_API_BASE_URL,
+              signal: controller.signal,
+            }),
+          ]);
+          if (mine.status === 'fulfilled') {
+            for (const wf of mine.value) {
+              collected.push({
+                id: `mine-${wf.workflow_id}`,
+                title: wf.name,
+                category: `My Cloud · ${wf.category}`,
+                href: '/gallery',
+              });
+            }
+          }
+          if (pub.status === 'fulfilled') {
+            for (const wf of pub.value) {
+              collected.push({
+                id: `pub-${wf.workflow_id}`,
+                title: wf.name,
+                category: `Discover · ${wf.category}`,
+                href: '/gallery',
+              });
+            }
+          }
+        }
+
+        if (localApiToken && capabilities?.app_mode !== 'CLOUD') {
+          const profiles = await apiRequest<LocalProfileSummary[]>('/profiles?limit=20', {
+            localToken: localApiToken,
+            baseUrl: LOCAL_API_BASE_URL,
+            signal: controller.signal,
+          }).catch(() => []);
+          for (const p of profiles) {
+            collected.push({
+              id: `prof-${p.id}`,
+              title: p.display_name,
+              category: 'Local Profile',
+              href: '/workflows',
+            });
+          }
+        }
+
+        if (!controller.signal.aborted) {
+          setRemoteResources(collected);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setSearchError(err instanceof Error ? err.message : 'Backend search failed.');
+        }
+      } finally {
+        if (!controller.signal.aborted) setSearchLoading(false);
+      }
+    }, 180);
+
     return () => {
-      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [firebaseUser, capabilities]);
+  }, [searchOpen, query, firebaseUser, capabilities, localApiToken]);
 
   const positionNotch = useCallback((kind: 'status' | 'profile') => {
     const trig = kind === 'status' ? statusBtnRef.current : profileBtnRef.current;
@@ -187,7 +268,6 @@ export default function AppShell({
     }
   }, [searchOpen]);
 
-  // Real supported resources only
   const searchableResources = useMemo<SearchResource[]>(() => {
     const base: SearchResource[] = NAV_ITEMS.map((item) => ({
       id: `route-${item.path}`,
@@ -195,14 +275,8 @@ export default function AppShell({
       category: 'Section',
       href: item.path,
     }));
-    const workflows: SearchResource[] = cloudWorkflows.map((wf) => ({
-      id: `wf-${wf.workflow_id}`,
-      title: wf.name,
-      category: `Cloud · ${wf.category}`,
-      href: '/workflows',
-    }));
-    return [...base, ...workflows];
-  }, [cloudWorkflows]);
+    return [...base, ...remoteResources];
+  }, [remoteResources]);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -213,13 +287,16 @@ export default function AppShell({
     );
   }, [query, searchableResources]);
 
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [query, searchOpen]);
+
   const filteredNavItems = useMemo(
     () =>
       NAV_ITEMS.filter((item) => scope === 'all' || item.scope === 'all' || item.scope === scope),
     [scope],
   );
 
-  // Real system & session status notices (never fabricated notifications)
   const statusNotices = useMemo(() => {
     const list: string[] = [];
     const emailVerified = Boolean(firebaseUser?.emailVerified || profile?.email_verified);
@@ -237,17 +314,54 @@ export default function AppShell({
 
   const displayName = profile?.display_name || firebaseUser?.displayName || 'User';
   const email = profile?.email || firebaseUser?.email || '';
-  const initials = displayName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'U';
+  const initials =
+    displayName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || 'U';
 
-  const handleNav = (to: string) => {
+  const saveRecentSearch = (term: string) => {
+    const cleaned = term.trim();
+    if (!cleaned) return;
+    const next = [cleaned, ...recentSearches.filter((x) => x !== cleaned)].slice(0, 4);
+    setRecentSearches(next);
+    try {
+      sessionStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleNav = (to: string, searchTerm?: string) => {
+    if (searchTerm) saveRecentSearch(searchTerm);
     setMobileOpen(false);
     setSearchOpen(false);
     setActiveNotch(null);
     onNavigate(to);
+  };
+
+  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setSearchOpen(false);
+      searchBtnRef.current?.focus();
+      return;
+    }
+    if (e.key === 'ArrowDown' && searchResults.length > 0) {
+      e.preventDefault();
+      setActiveIdx((i) => (i + 1) % searchResults.length);
+      return;
+    }
+    if (e.key === 'ArrowUp' && searchResults.length > 0) {
+      e.preventDefault();
+      setActiveIdx((i) => (i - 1 + searchResults.length) % searchResults.length);
+      return;
+    }
+    if (e.key === 'Enter' && searchResults[activeIdx]) {
+      e.preventDefault();
+      handleNav(searchResults[activeIdx].href, query || searchResults[activeIdx].title);
+    }
   };
 
   const handleSignOut = async () => {
@@ -280,13 +394,12 @@ export default function AppShell({
                 handleNav('/workspace');
               }}
             >
-              <img className="logo-blend brand-mark" src={mark} alt="" width={34} height={34} />
-              <img
-                className="logo-blend brand-word app-brand-word"
-                src={wordmark}
-                alt="RingCraft"
-                width={106}
-                height={23}
+              <BrandLogo
+                variant="lockup"
+                markSize={34}
+                wordWidth={106}
+                wordHeight={23}
+                hideWordmark={collapsed}
               />
             </a>
             <button
@@ -395,6 +508,7 @@ export default function AppShell({
               className={`app-search${searchOpen ? ' is-open' : ''}`}
             >
               <button
+                ref={searchBtnRef}
                 type="button"
                 className="app-icon-btn"
                 aria-expanded={searchOpen}
@@ -418,19 +532,47 @@ export default function AppShell({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search sections or cloud workflows…"
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search sections, workflows, profiles…"
                   tabIndex={searchOpen ? 0 : -1}
                 />
                 {searchOpen && (
                   <ul className="search-results" role="listbox" aria-label="Matching resources">
-                    {searchResults.length > 0 ? (
-                      searchResults.map((res) => (
-                        <li key={res.id} role="option" aria-selected={false}>
+                    {!query.trim() && recentSearches.length > 0 && (
+                      <>
+                        <li className="app-search-label" aria-hidden="true">
+                          Recent searches
+                        </li>
+                        {recentSearches.map((term) => (
+                          <li key={`recent-${term}`}>
+                            <button type="button" onClick={() => setQuery(term)}>
+                              <span>{term}</span>
+                              <span className="search-cat">Recent</span>
+                            </button>
+                          </li>
+                        ))}
+                      </>
+                    )}
+
+                    <li className="app-search-label" aria-hidden="true">
+                      {query.trim() ? 'Results' : 'Supported resources'}
+                    </li>
+
+                    {searchLoading && (
+                      <li className="app-search-status">Querying backend resources…</li>
+                    )}
+                    {searchError && (
+                      <li className="app-search-status">{searchError}</li>
+                    )}
+                    {!searchLoading && searchResults.length > 0 ? (
+                      searchResults.map((res, idx) => (
+                        <li key={res.id} role="option" aria-selected={idx === activeIdx}>
                           <a
                             href={res.href}
+                            className={idx === activeIdx ? 'is-highlighted' : undefined}
                             onClick={(e) => {
                               e.preventDefault();
-                              handleNav(res.href);
+                              handleNav(res.href, query || res.title);
                             }}
                           >
                             <span>{res.title}</span>
@@ -439,12 +581,23 @@ export default function AppShell({
                         </li>
                       ))
                     ) : (
-                      <li className="search-empty">No matching resources found.</li>
+                      !searchLoading && (
+                        <li className="search-empty">No matching resources found.</li>
+                      )
                     )}
                   </ul>
                 )}
               </div>
             </div>
+
+            <button
+              type="button"
+              className="app-icon-btn"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              onClick={(e) => toggleTheme(e.currentTarget)}
+            >
+              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            </button>
 
             <div className="app-popover-wrap">
               <button

@@ -9,6 +9,7 @@ interface FieldShellProps {
   label?: string;
   hint?: string;
   error?: string;
+  valid?: boolean;
   htmlFor?: string;
 }
 
@@ -20,6 +21,7 @@ export function Input({
   label,
   hint,
   error,
+  valid,
   id,
   className = '',
   ...rest
@@ -39,7 +41,7 @@ export function Input({
       <div className="ds-input-wrap">
         <input
           id={inputId}
-          className={`ds-input ${className}`.trim()}
+          className={`ds-input${valid && !error ? ' is-valid' : ''} ${className}`.trim()}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={[hintId, errId].filter(Boolean).join(' ') || undefined}
           {...rest}

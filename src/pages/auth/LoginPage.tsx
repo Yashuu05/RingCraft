@@ -1,52 +1,82 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { GoogleIcon } from '../../components/Icons';
 import AuthLayout from '../../components/auth/AuthLayout';
 import PasswordInput from '../../components/auth/PasswordInput';
 import { useAuth } from '../../context/AuthContext';
-import { Button, ErrorState, Input, useToast } from '../../design-system';
+import { Button, CheckmarkDraw, ErrorState, Input, useToast } from '../../design-system';
 import type { ButtonAsyncState } from '../../design-system';
 
 interface LoginPageProps {
-  onNavigate: (to: string) => void;
+  onNavigate: (to: string, replace?: boolean) => void;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function LoginPage({ onNavigate }: LoginPageProps) {
-  const { login, sessionMessage, status } = useAuth();
+  const { login, loginWithGoogle, sessionMessage, status, onboardingComplete } = useAuth();
   const { notify } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [touched, setTouched] = useState<{ email: boolean; password: boolean }>({
+    email: false,
+    password: false,
+  });
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [asyncState, setAsyncState] = useState<ButtonAsyncState>('idle');
+  const [confirmed, setConfirmed] = useState(false);
 
-  const validate = () => {
-    const next: { email?: string; password?: string } = {};
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      next.email = 'Enter a valid email address.';
+  // Redirect if user lands on /login while already authenticated
+  useEffect(() => {
+    if (status === 'authenticated' && !confirmed && asyncState === 'idle') {
+      onNavigate(onboardingComplete ? '/workspace' : '/onboarding', true);
     }
-    if (!password) {
-      next.password = 'Enter your password.';
-    }
-    setFieldErrors(next);
-    return Object.keys(next).length === 0;
-  };
+  }, [status, onboardingComplete, confirmed, asyncState, onNavigate]);
+
+  const emailValid = EMAIL_RE.test(email.trim());
+  const passwordValid = password.length >= 1;
+
+  const emailError = touched.email && !emailValid ? 'Enter a valid email address.' : undefined;
+  const passwordError = touched.password && !passwordValid ? 'Enter your password.' : undefined;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (asyncState === 'loading') return;
+    setTouched({ email: true, password: true });
     setSubmitError(null);
-    if (!validate()) return;
+    if (!emailValid || !passwordValid) return;
 
     setAsyncState('loading');
     try {
-      await login(email, password);
+      const result = await login(email, password);
       setAsyncState('success');
+      setConfirmed(true);
       notify({ title: 'Signed in', description: 'Welcome back to RingCraft.', tone: 'ok' });
-      onNavigate('/workspace');
+      window.setTimeout(() => {
+        onNavigate(result.needsOnboarding ? '/onboarding' : '/workspace', true);
+      }, 420);
     } catch (err) {
       setAsyncState('error');
       setSubmitError(err instanceof Error ? err.message : 'Sign-in failed.');
+    }
+  };
+
+  const handleGoogle = async () => {
+    if (asyncState === 'loading') return;
+    setSubmitError(null);
+    setAsyncState('loading');
+    try {
+      const result = await loginWithGoogle();
+      setAsyncState('success');
+      setConfirmed(true);
+      notify({ title: 'Signed in with Google', tone: 'ok' });
+      window.setTimeout(() => {
+        onNavigate(result.needsOnboarding ? '/onboarding' : '/workspace', true);
+      }, 420);
+    } catch (err) {
+      setAsyncState('error');
+      setSubmitError(err instanceof Error ? err.message : 'Google sign-in failed.');
     }
   };
 
@@ -62,64 +92,91 @@ export default function LoginPage({ onNavigate }: LoginPageProps) {
         </div>
       )}
 
-      {submitError && (
-        <ErrorState title="Sign-in failed" message={submitError} />
-      )}
+      {submitError && <ErrorState title="Sign-in failed" message={submitError} />}
 
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
-        <Input
-          label="Email address"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (asyncState !== 'idle') setAsyncState('idle');
-          }}
-          error={fieldErrors.email}
-          placeholder="you@example.com"
-          required
-        />
-
-        <PasswordInput
-          label="Password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            if (asyncState !== 'idle') setAsyncState('idle');
-          }}
-          error={fieldErrors.password}
-          placeholder="Enter your password"
-          required
-        />
-
-        <div className="auth-row-between">
-          <a
-            href="/forgot-password"
-            className="auth-link"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('/forgot-password');
-            }}
-          >
-            Forgot password?
-          </a>
+      {confirmed ? (
+        <div className="auth-notice auth-notice--ok" role="status" style={{ justifyItems: 'center', textAlign: 'center', paddingBlock: '1.5rem' }}>
+          <CheckmarkDraw label="Sign-in confirmed" />
+          <strong>Signed in successfully</strong>
+          <p className="ds-text--muted">Opening your RingCraft workspace…</p>
         </div>
+      ) : (
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <Input
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (!touched.email && e.target.value.length > 0) {
+                setTouched((t) => ({ ...t, email: true }));
+              }
+              if (asyncState !== 'idle') setAsyncState('idle');
+            }}
+            onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+            error={emailError}
+            valid={touched.email && emailValid}
+            placeholder="you@example.com"
+            required
+          />
 
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          asyncState={asyncState}
-          loadingLabel="Signing in…"
-          successLabel="Signed in"
-          errorLabel="Try again"
-          disabled={status === 'unconfigured'}
-        >
-          Sign in
-        </Button>
-      </form>
+          <PasswordInput
+            label="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (!touched.password && e.target.value.length > 0) {
+                setTouched((t) => ({ ...t, password: true }));
+              }
+              if (asyncState !== 'idle') setAsyncState('idle');
+            }}
+            onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+            error={passwordError}
+            valid={touched.password && passwordValid}
+            placeholder="Enter your password"
+            required
+          />
+
+          <div className="auth-row-between">
+            <a
+              href="/forgot-password"
+              className="auth-link"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/forgot-password');
+              }}
+            >
+              Forgot password?
+            </a>
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            asyncState={asyncState}
+            loadingLabel="Signing in…"
+            successLabel="Signed in"
+            errorLabel="Try again"
+            disabled={status === 'unconfigured'}
+          >
+            Sign in
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            leftIcon={<GoogleIcon />}
+            disabled={status === 'unconfigured' || asyncState === 'loading'}
+            onClick={handleGoogle}
+          >
+            Continue with Google
+          </Button>
+        </form>
+      )}
 
       <p className="auth-footer-switch">
         New to RingCraft?{' '}

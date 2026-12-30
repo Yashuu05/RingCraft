@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, status
+from datetime import datetime
+from fastapi import APIRouter, Depends, Query, Request, status
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from backend.core.api_security import require_local_api_auth
 from backend.core.config import Settings, get_settings
 from backend.core.lifecycle import get_db
+from backend.repositories import WorkflowRunRepository
 from backend.schemas.approval import HITLApprovalRead
 from backend.schemas.execution import (
     RunApprovalDecisionRequest,
@@ -39,6 +42,29 @@ def _service(db: Session, settings: Settings) -> ControlledExecutionService:
         undo_root=settings.UNDO_ROOT,
         allow_destructive_execution=False,
     )
+
+
+class WorkflowRunSummaryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    workflow_version_id: str
+    execution_plan_id: str
+    profile_id: str
+    status: str
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+
+
+@router.get("", response_model=list[WorkflowRunSummaryRead])
+def list_workflow_runs(
+    profile_id: str | None = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> list[WorkflowRunSummaryRead]:
+    rows = WorkflowRunRepository(db).list_runs(profile_id=profile_id, limit=limit, offset=offset)
+    return [WorkflowRunSummaryRead.model_validate(r) for r in rows]
 
 
 @router.post("", response_model=WorkflowRunDetailResponse, status_code=status.HTTP_201_CREATED)

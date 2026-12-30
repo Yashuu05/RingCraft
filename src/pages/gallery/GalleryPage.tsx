@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { fetchPublicWorkflows, importPublicWorkflowVersion } from '../../api/dashboard';
-import type { CloudWorkflowItem } from '../../api/dashboard';
-import { ArrowRightIcon, GlobeIcon } from '../../components/Icons';
+import { useEffect, useState } from 'react';
+import {
+  fetchMyCloudWorkflows,
+  publishCloudWorkflow,
+} from '../../api/dashboard';
+import type { CloudLibraryEntry, CloudWorkflowItem } from '../../api/dashboard';
+import {
+  discoverCloudWorkflows,
+  fetchCloudLibrary,
+  importSharedCloudVersion,
+  inspectPublicWorkflowVersion,
+} from '../../api/gallery';
+import type { CloudWorkflowVersionRead } from '../../api/gallery';
 import AppShell from '../../components/shell/AppShell';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -12,9 +21,13 @@ import {
   CardHeader,
   CodeText,
   EmptyState,
+  ErrorState,
   Heading,
+  Modal,
   Select,
   SkeletonCard,
+  SkeletonHandoff,
+  Tabs,
   Text,
   useToast,
 } from '../../design-system';
@@ -24,51 +37,120 @@ interface GalleryPageProps {
 }
 
 export default function GalleryPage({ onNavigate }: GalleryPageProps) {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, capabilities } = useAuth();
   const { notify } = useToast();
 
+  const [tab, setTab] = useState<'discover' | 'library' | 'mine'>('discover');
   const [category, setCategory] = useState('');
-  const [items, setItems] = useState<CloudWorkflowItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [importingId, setImportingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [publicItems, setPublicItems] = useState<CloudWorkflowItem[]>([]);
+  const [libraryItems, setLibraryItems] = useState<CloudLibraryEntry[]>([]);
+  const [myItems, setMyItems] = useState<CloudWorkflowItem[]>([]);
 
-  const loadGallery = useCallback(async () => {
-    setLoading(true);
-    try {
-      const token = await firebaseUser?.getIdToken();
-      if (!token) {
-        setItems([]);
-        return;
-      }
-      const data = await fetchPublicWorkflows(token, 25);
-      setItems(category ? data.filter((item) => item.category === category) : data);
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [category, firebaseUser]);
+  const [inspectOpen, setInspectOpen] = useState(false);
+  const [inspectedVersion, setInspectedVersion] = useState<CloudWorkflowVersionRead | null>(null);
+
+  const cloudReady = capabilities?.capabilities?.cloud_publication === 'available';
 
   useEffect(() => {
-    void loadGallery();
-  }, [loadGallery]);
+    if (!firebaseUser || !cloudReady) {
+      setLoading(false);
+      return;
+    }
 
-  const handleImport = async (wf: CloudWorkflowItem) => {
-    if (!wf.latest_version_id) return;
-    setImportingId(wf.workflow_id);
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    firebaseUser
+      .getIdToken()
+      .then((token) =>
+        Promise.all([
+          discoverCloudWorkflows(token, category || undefined, 25, controller.signal),
+          fetchCloudLibrary(token, 25, controller.signal),
+          fetchMyCloudWorkflows(token, 25, controller.signal),
+        ]),
+      )
+      .then(([pub, lib, mine]) => {
+        if (controller.signal.aborted) return;
+        setPublicItems(pub);
+        setLibraryItems(lib);
+        setMyItems(mine);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : 'Failed to load Cloud Gallery.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [firebaseUser, cloudReady, category]);
+
+  const handleInspect = async (workflowId: string, versionId: string) => {
+    if (!firebaseUser) return;
     try {
-      const token = await firebaseUser?.getIdToken();
-      if (!token) throw new Error('Sign in to import cloud workflows.');
-      await importPublicWorkflowVersion(token, wf.workflow_id, wf.latest_version_id);
-      notify({ tone: 'ok', title: `Saved "${wf.name}" to your library` });
+      const token = await firebaseUser.getIdToken();
+      const ver = await inspectPublicWorkflowVersion(token, workflowId, versionId);
+      setInspectedVersion(ver);
+      setInspectOpen(true);
     } catch (err) {
       notify({
+        title: 'Could not inspect version',
+        description: err instanceof Error ? err.message : 'Try again.',
         tone: 'stop',
-        title: 'Import failed',
-        description: err instanceof Error ? err.message : 'Could not import workflow.',
       });
-    } finally {
-      setImportingId(null);
+    }
+  };
+
+  const handleImport = async (workflowId: string, versionId: string) => {
+    if (!firebaseUser) return;
+    const previous = libraryItems;
+    setLibraryItems([
+      { workflow_id: workflowId, version_id: versionId, source: 'CLOUD', added_at: new Date().toISOString() },
+      ...previous,
+    ]);
+    try {
+      const token = await firebaseUser.getIdToken();
+      await importSharedCloudVersion(token, workflowId, versionId);
+      const refreshed = await fetchCloudLibrary(token, 25);
+      setLibraryItems(refreshed);
+      notify({ title: 'Imported to your library', tone: 'ok' });
+    } catch (err) {
+      setLibraryItems(previous);
+      notify({
+        title: 'Import failed',
+        description: err instanceof Error ? err.message : 'Reverted library change.',
+        tone: 'stop',
+      });
+    }
+  };
+
+  const handlePublish = async (workflowId: string) => {
+    if (!firebaseUser) return;
+    const previous = myItems;
+    setMyItems((curr) =>
+      curr.map((w) =>
+        w.workflow_id === workflowId
+          ? { ...w, visibility: 'PUBLIC', publication_status: 'PUBLISHED' }
+          : w,
+      ),
+    );
+    try {
+      const token = await firebaseUser.getIdToken();
+      const updated = await publishCloudWorkflow(token, workflowId);
+      setMyItems((curr) => curr.map((w) => (w.workflow_id === workflowId ? updated : w)));
+      notify({ title: 'Workflow published', tone: 'ok' });
+    } catch (err) {
+      setMyItems(previous);
+      notify({
+        title: 'Publish failed',
+        description: err instanceof Error ? err.message : 'Reverted.',
+        tone: 'stop',
+      });
     }
   };
 
@@ -78,83 +160,213 @@ export default function GalleryPage({ onNavigate }: GalleryPageProps) {
       breadcrumbs={[{ label: 'RingCraft', href: '/workspace' }, { label: 'Cloud Gallery' }]}
       onNavigate={onNavigate}
     >
-      <div style={{ display: 'grid', gap: '1.25rem' }}>
+      <div className="dash-stack">
         <div className="auth-row-between">
           <div>
-            <Text variant="eyebrow">Published Registry</Text>
+            <Text variant="eyebrow">Firebase Cloud Sharing</Text>
             <Heading as="h1" size="h2">
-              Cloud Workflow Gallery
+              Community Workflow Gallery
             </Heading>
-            <Text variant="muted">
-              Browse immutable published workflows. Drafts remain private; imported workflows always require fresh local permission consent.
+            <Text variant="lead">
+              Discover published immutable workflows, inspect their tools and bindings, and save
+              them to your personal library.
             </Text>
           </div>
-          <div style={{ minWidth: '12rem' }}>
-            <Select
-              label="Category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">All categories</option>
-              <option value="academic">Academic</option>
-              <option value="dev">Developer</option>
-              <option value="general">General</option>
-            </Select>
-          </div>
+          <Tabs
+            ariaLabel="Gallery views"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: 'discover', label: `Discover (${publicItems.length})` },
+              { id: 'library', label: `Library (${libraryItems.length})` },
+              { id: 'mine', label: `My Workflows (${myItems.length})` },
+            ]}
+          />
         </div>
 
-        {loading ? (
-          <div className="pkg-grid">
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
-        ) : items.length === 0 ? (
+        {!cloudReady ? (
           <EmptyState
-            icon={<GlobeIcon />}
-            title="No published workflows yet"
-            description="Publish one of your cloud workflows from the Dashboard to make it discoverable here."
-            action={
-              <Button variant="primary" onClick={() => onNavigate('/workspace')}>
-                Go to Dashboard <ArrowRightIcon />
-              </Button>
-            }
+            title="Cloud Gallery is unavailable"
+            description="Ensure FIREBASE_ENABLED, FIREBASE_AUTH_ENABLED, and FIREBASE_FIRESTORE_ENABLED are active on the backend."
           />
         ) : (
-          <div className="pkg-grid">
-            {items.map((wf) => (
-              <Card key={wf.workflow_id} variant="elevated">
-                <CardHeader>
-                  <div className="auth-row-between">
-                    <Heading as="h2" size="h4">
-                      {wf.name}
-                    </Heading>
-                    <Badge tone="ok" dot>
-                      v{wf.latest_version_number}
-                    </Badge>
+          <>
+            {tab === 'discover' && (
+              <div style={{ maxWidth: '18rem' }}>
+                <Select
+                  label="Filter by category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="">All categories</option>
+                  <option value="submissions">submissions</option>
+                  <option value="reports">reports</option>
+                  <option value="general">general</option>
+                </Select>
+              </div>
+            )}
+
+            {error && <ErrorState title="Gallery error" message={error} />}
+
+            <SkeletonHandoff
+              loading={loading}
+              minHeight="160px"
+              skeleton={
+                <div className="dash-two-col">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </div>
+              }
+            >
+              {tab === 'discover' ? (
+                publicItems.length > 0 ? (
+                  <div className="dash-two-col">
+                    {publicItems.map((wf) => (
+                      <Card key={wf.workflow_id} variant="interactive">
+                        <CardHeader>
+                          <div className="auth-row-between">
+                            <strong>{wf.name}</strong>
+                            <Badge tone="ok">{wf.category}</Badge>
+                          </div>
+                        </CardHeader>
+                        <CardBody>
+                          <p className="ds-text--muted">
+                            {wf.description || 'No description provided.'}
+                          </p>
+                          <div className="auth-row-between" style={{ marginTop: '1rem' }}>
+                            <span className="ds-text--caption">v{wf.latest_version_number}</span>
+                            {wf.latest_version_id && (
+                              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleInspect(wf.workflow_id, wf.latest_version_id!)}
+                                >
+                                  Inspect
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="primary"
+                                  onClick={() => handleImport(wf.workflow_id, wf.latest_version_id!)}
+                                >
+                                  Save to Library
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </CardBody>
+                      </Card>
+                    ))}
                   </div>
-                  <Text variant="muted">{wf.description || 'Portable RingCraft workflow'}</Text>
-                </CardHeader>
-                <CardBody>
-                  <div style={{ display: 'grid', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <Badge tone="info">{wf.category}</Badge>
-                      <CodeText>{wf.workflow_id.slice(0, 8)}</CodeText>
-                    </div>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      disabled={!wf.latest_version_id || importingId === wf.workflow_id}
-                      onClick={() => void handleImport(wf)}
-                    >
-                      {importingId === wf.workflow_id ? 'Importing…' : 'Save to My Library'}
-                    </Button>
-                  </div>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
+                ) : (
+                  <EmptyState
+                    title="No published workflows found"
+                    description="Publish a versioned workflow from your own list to share it in the gallery."
+                  />
+                )
+              ) : tab === 'library' ? (
+                libraryItems.length > 0 ? (
+                  <ul className="dash-item-list">
+                    {libraryItems.map((entry) => (
+                      <li key={`${entry.workflow_id}-${entry.version_id}`}>
+                        <div>
+                          <CodeText>{entry.workflow_id}</CodeText>
+                          <p className="ds-text--muted">
+                            Version <CodeText>{entry.version_id}</CodeText> · {entry.source}
+                          </p>
+                        </div>
+                        <Badge tone="info">Saved</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState
+                    title="Library is empty"
+                    description="Save any published workflow from the Discover tab."
+                  />
+                )
+              ) : myItems.length > 0 ? (
+                <ul className="dash-item-list">
+                  {myItems.map((wf) => (
+                    <li key={wf.workflow_id}>
+                      <div>
+                        <strong>{wf.name}</strong>
+                        <p className="ds-text--muted">
+                          {wf.category} · v{wf.latest_version_number}
+                        </p>
+                      </div>
+                      <div className="dash-row-actions">
+                        <Badge tone={wf.visibility === 'PUBLIC' ? 'ok' : 'neutral'}>
+                          {wf.publication_status}
+                        </Badge>
+                        {wf.visibility === 'PRIVATE' && wf.latest_version_number >= 1 && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() => handlePublish(wf.workflow_id)}
+                          >
+                            Publish
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState
+                  title="No cloud workflows created"
+                  description="Create a workflow draft from the Workspace dashboard first."
+                />
+              )}
+            </SkeletonHandoff>
+          </>
         )}
       </div>
+
+      <Modal
+        open={inspectOpen}
+        onClose={() => setInspectOpen(false)}
+        title="Immutable Cloud Workflow Version"
+      >
+        {inspectedVersion && (
+          <div style={{ display: 'grid', gap: '0.9rem' }}>
+            <dl className="auth-session-grid">
+              <div>
+                <dt>Version</dt>
+                <dd>v{inspectedVersion.version_number}</dd>
+              </div>
+              <div>
+                <dt>Content Hash</dt>
+                <dd><CodeText>{inspectedVersion.content_hash.slice(0, 16)}…</CodeText></dd>
+              </div>
+              <div>
+                <dt>Tools</dt>
+                <dd>
+                  {Array.from(
+                    new Set(
+                      (inspectedVersion.portable_definition?.steps_template ?? [])
+                        .map((s) => s.action)
+                        .filter(Boolean),
+                    ),
+                  ).join(', ') || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Bindings</dt>
+                <dd>
+                  {(inspectedVersion.portable_definition?.required_binding_keys ?? []).join(', ') || '—'}
+                </dd>
+              </div>
+            </dl>
+            <div>
+              <strong className="ds-text--caption">Goal Template</strong>
+              <p className="ds-text--muted">
+                {inspectedVersion.portable_definition?.goal_template || '—'}
+              </p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </AppShell>
   );
 }

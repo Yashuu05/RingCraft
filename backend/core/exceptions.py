@@ -71,7 +71,11 @@ def register_exception_handlers(app: FastAPI) -> None:
         req_id = getattr(request.state, "request_id", request_id_ctx.get("-"))
         logger.warning("Validation error on path=%s errors=%d", request.url.path, len(exc.errors()))
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=getattr(
+                status,
+                "HTTP_422_UNPROCESSABLE_CONTENT",
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+            ),
             content=_error_payload(
                 "VALIDATION_ERROR",
                 "The request contains invalid or unexpected parameters.",

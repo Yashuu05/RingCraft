@@ -4,8 +4,8 @@
 .hero {
   position: relative;
   overflow: hidden;
-  padding-top: clamp(2.5rem, 6vw, 5rem);
-  background: var(--paper);
+  padding-top: clamp(2.5rem, 5vw, 4.5rem);
+  background: var(--powder);
 }
 /* faint concentric rings behind the 3D cluster */
 .hero::before {
@@ -13,17 +13,17 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-radial-gradient(circle at 76% 44%, transparent 0 52px, rgba(30, 58, 138, 0.075) 52px 53px);
-  -webkit-mask-image: radial-gradient(circle at 76% 44%, #000 0, transparent 62%);
-  mask-image: radial-gradient(circle at 76% 44%, #000 0, transparent 62%);
+  background:
+    radial-gradient(circle at 76% 44%, rgba(200, 255, 0, 0.14) 0, transparent 42%),
+    repeating-radial-gradient(circle at 76% 44%, transparent 0 52px, var(--line) 52px 53px);
 }
 .hero-grid {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   align-items: center;
-  gap: clamp(1.5rem, 4vw, 4rem);
-  min-height: min(36rem, 70svh);
+  gap: clamp(1.5rem, 4vw, 4.5rem);
+  min-height: min(38rem, 72svh);
 }
 .hero-title {
   font-size: clamp(3rem, 7.4vw, 6.3rem);
@@ -72,18 +72,27 @@
   }
 }
 
-/* ---------- 3D ring cluster ---------- */
+/* ---------- 3D ring cluster + Dither Explosion ---------- */
 .ring-stage {
-  --stage: min(34rem, 82vw);
+  --stage: min(36rem, 84vw);
   position: relative;
   width: var(--stage);
   aspect-ratio: 1;
   margin-inline: auto;
   perspective: 1500px;
 }
+.ring-dither-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
 .ring-world {
   position: absolute;
   inset: 0;
+  z-index: 1;
   transform-style: preserve-3d;
   will-change: transform;
 }
@@ -115,24 +124,24 @@
   will-change: transform;
 }
 .ring-0 {
-  --c1: #00c8f0;
-  --c2: #1b7bb8;
-  --c3: #1e3a8a;
+  --c1: #c8ff00;
+  --c2: #1c1f1f;
+  --c3: #f5f3ef;
 }
 .ring-1 {
-  --c1: #1e3a8a;
-  --c2: #1b7bb8;
-  --c3: #00c8f0;
+  --c1: #f5f3ef;
+  --c2: #c8ff00;
+  --c3: #141717;
 }
 .ring-2 {
-  --c1: #5fdcf7;
-  --c2: #1e3a8a;
-  --c3: #1b7bb8;
+  --c1: #c8ff00;
+  --c2: #050606;
+  --c3: #f5f3ef;
 }
 .ring-3 {
-  --c1: #1b7bb8;
-  --c2: #00c8f0;
-  --c3: #1e3a8a;
+  --c1: #f5f3ef;
+  --c2: #141717;
+  --c3: #c8ff00;
 }
 .ring-core {
   position: absolute;
@@ -142,8 +151,8 @@
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 34% 30%, #c9f6ff, #00c8f0 42%, #1e3a8a 100%);
-  box-shadow: 0 0 40px 6px rgba(0, 200, 240, 0.35);
+  background: radial-gradient(circle at 34% 30%, #f5f3ef, #c8ff00 45%, #050606 100%);
+  box-shadow: 0 0 42px 8px rgba(200, 255, 0, 0.35);
 }
 .ring-shadow {
   position: absolute;
@@ -161,14 +170,16 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: clamp(3rem, 6vw, 5rem);
-  border-top: 1px solid var(--line-strong);
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+  background: var(--lavender);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
 }
 .target {
-  padding: 1.6rem 1.6rem 2.4rem 0;
+  padding: 1.5rem 1.5rem;
 }
 .target + .target {
-  padding-left: 1.6rem;
   border-left: 1px solid var(--line);
 }
 .target-value {
@@ -1204,29 +1215,50 @@
 .cta {
   position: relative;
   overflow: hidden;
-  padding-block: clamp(5rem, 10vw, 8rem);
-  background: var(--cobalt);
-  color: #fff;
+  padding-block: clamp(4.5rem, 8vw, 6.5rem);
+  background: var(--deep-black);
+  color: var(--off-white);
+  border-top: 1px solid var(--line);
 }
 .cta::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-radial-gradient(circle at 88% 120%, transparent 0 60px, rgba(255, 255, 255, 0.09) 60px 61px);
+  background:
+    radial-gradient(circle at 86% 50%, rgba(200, 255, 0, 0.16), transparent 45%),
+    repeating-radial-gradient(circle at 88% 120%, transparent 0 60px, rgba(245, 243, 239, 0.08) 60px 61px);
   pointer-events: none;
 }
 .cta-inner {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) auto;
+  gap: 1.5rem 3rem;
+  align-items: center;
 }
 .cta h2 {
-  max-width: 16ch;
-  color: #fff;
+  max-width: 22ch;
+  color: var(--off-white);
 }
 .cta p {
-  margin-top: 1.3rem;
-  max-width: 50ch;
-  font-size: 1.2rem;
-  color: rgba(255, 255, 255, 0.88);
+  margin-top: 1rem;
+  max-width: 58ch;
+  font-size: 1.15rem;
+  color: rgba(245, 243, 239, 0.85);
+}
+.cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  justify-self: end;
+}
+@media (max-width: 900px) {
+  .cta-inner {
+    grid-template-columns: 1fr;
+  }
+  .cta-actions {
+    justify-self: start;
+  }
 }
 .cta .hero-actions {
   opacity: 1;

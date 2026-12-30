@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  GoogleAuthProvider,
   applyActionCode,
   confirmPasswordReset,
   createUserWithEmailAndPassword,
@@ -8,6 +9,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   verifyPasswordResetCode,
@@ -37,6 +39,32 @@ export type AuthStatus =
   | 'session_expired'
   | 'unconfigured';
 
+export interface AuthActionResult {
+  needsOnboarding: boolean;
+}
+
+const ONBOARDING_KEY_PREFIX = 'ringcraft-onboarded:';
+
+function readOnboardingFlag(uid: string): boolean {
+  try {
+    return localStorage.getItem(`${ONBOARDING_KEY_PREFIX}${uid}`) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeOnboardingFlag(uid: string, value: boolean): void {
+  try {
+    if (value) {
+      localStorage.setItem(`${ONBOARDING_KEY_PREFIX}${uid}`, 'true');
+    } else {
+      localStorage.removeItem(`${ONBOARDING_KEY_PREFIX}${uid}`);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 interface AuthContextValue {
   status: AuthStatus;
   firebaseUser: User | null;
@@ -47,8 +75,9 @@ interface AuthContextValue {
   sessionMessage: string | null;
   onboardingComplete: boolean;
   markOnboardingComplete: () => void;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (displayName: string, email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthActionResult>;
+  loginWithGoogle: () => Promise<AuthActionResult>;
+  signup: (displayName: string, email: string, password: string) => Promise<AuthActionResult>;
   sendPasswordReset: (email: string) => Promise<void>;
   verifyResetCode: (oobCode: string) => Promise<string>;
   confirmReset: (oobCode: string, newPassword: string) => Promise<void>;
@@ -72,7 +101,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
   const [onboardingComplete, setOnboardingComplete] = useState(false);
 
-  // Fetch backend capabilities on startup (non-blocking if backend is offline)
   useEffect(() => {
     let active = true;
     fetchCapabilities()
@@ -88,6 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const syncWithBackend = useCallback(async (user: User, forceRefresh = false) => {
+    const onboarded = readOnboardingFlag(user.uid);
+    setOnboardingComplete(onboarded);
+
     try {
       const idToken = await user.getIdToken(forceRefresh);
       const cloudProfile = await bootstrapCloudProfile(idToken);
@@ -100,14 +131,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (auth) await signOut(auth);
         setFirebaseUser(null);
         setProfile(null);
+        setOnboardingComplete(false);
         setStatus('session_expired');
         setSessionMessage('Your session expired or was revoked. Please sign in again.');
-        return;
+        return { needsOnboarding: false };
       }
-      // Backend cloud mode may be offline/disabled in LOCAL mode; keep Firebase user authenticated
       setProfile(null);
       setStatus('authenticated');
     }
+    return { needsOnboarding: !onboarded };
   }, []);
 
   useEffect(() => {
@@ -141,26 +173,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return auth;
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<AuthActionResult> => {
     const auth = requireAuth();
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
       setFirebaseUser(cred.user);
-      await syncWithBackend(cred.user, true);
+      return await syncWithBackend(cred.user, true);
     } catch (err) {
       throw new Error(mapFirebaseError(err));
     }
   };
 
-  const signup = async (displayName: string, email: string, password: string) => {
+  const loginWithGoogle = async (): Promise<AuthActionResult> => {
+    const auth = requireAuth();
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await signInWithPopup(auth, provider);
+      setFirebaseUser(cred.user);
+      return await syncWithBackend(cred.user, true);
+    } catch (err) {
+      throw new Error(mapFirebaseError(err));
+    }
+  };
+
+  const signup = async (
+    displayName: string,
+    email: string,
+    password: string,
+  ): Promise<AuthActionResult> => {
     const auth = requireAuth();
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await updateProfile(cred.user, { displayName: displayName.trim() });
       await sendEmailVerification(cred.user);
-      setFirebaseUser(cred.user);
+      writeOnboardingFlag(cred.user.uid, false);
       setOnboardingComplete(false);
+      setFirebaseUser(cred.user);
       await syncWithBackend(cred.user, true);
+      return { needsOnboarding: true };
     } catch (err) {
       throw new Error(mapFirebaseError(err));
     }
@@ -232,10 +283,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Authentication required.');
     }
     const idToken = await firebaseUser.getIdToken();
-    const updated = await updateMyCloudPreferences(idToken, payload);
+    const mergedPayload: CloudProfileUpdate = {
+      ...payload,
+      preferences: payload.preferences
+        ? {
+            preferred_language:
+              payload.preferences.preferred_language ??
+              profile?.preferences.preferred_language ??
+              'en',
+            theme:
+              payload.preferences.theme ??
+              profile?.preferences.theme ??
+              'system',
+            output_naming_preference:
+              payload.preferences.output_naming_preference ??
+              profile?.preferences.output_naming_preference ??
+              'snake_case',
+            workflow_category_preference:
+              payload.preferences.workflow_category_preference ??
+              profile?.preferences.workflow_category_preference ??
+              'general',
+          }
+        : undefined,
+    };
+    const updated = await updateMyCloudPreferences(idToken, mergedPayload);
     setProfile(updated);
     return updated;
   };
+
+  const markOnboardingComplete = useCallback(() => {
+    if (firebaseUser) {
+      writeOnboardingFlag(firebaseUser.uid, true);
+    }
+    setOnboardingComplete(true);
+  }, [firebaseUser]);
 
   const logout = async () => {
     const auth = getFirebaseAuth();
@@ -259,8 +340,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLocalApiToken,
         sessionMessage,
         onboardingComplete,
-        markOnboardingComplete: () => setOnboardingComplete(true),
+        markOnboardingComplete,
         login,
+        loginWithGoogle,
         signup,
         sendPasswordReset,
         verifyResetCode,

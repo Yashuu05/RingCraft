@@ -1,5 +1,5 @@
 import { footer } from '../data/content';
-import logo from '../assets/ringcraft-logo.png';
+import BrandLogo from './BrandLogo';
 import { GitHubIcon } from './Icons';
 
 export default function Footer() {
@@ -7,14 +7,7 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <img
-            className="logo-blend"
-            src={logo}
-            alt="RingCraft, installable agentic workflows"
-            width={190}
-            height={54}
-            loading="lazy"
-          />
+          <BrandLogo variant="full" lazy />
           <p>{footer.blurb}</p>
         </div>
         {footer.columns.map((col) => (

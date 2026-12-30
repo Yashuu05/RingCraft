@@ -74,7 +74,11 @@
   transform: translateY(-1px);
   box-shadow: 0 10px 24px -12px var(--stop);
 }
-.ds-btn--light { background: #fff; color: var(--cobalt); }
+.ds-btn--light { background: var(--peach); color: var(--ink); }
+.ds-btn--light:hover:not(:disabled) {
+  background: var(--peach-deep);
+  transform: translateY(-2px);
+}
 .ds-btn--outline-light { background: transparent; border-color: rgba(255, 255, 255, 0.55); color: #fff; }
 
 .ds-btn:active:not(:disabled) { transform: scale(0.98); }
@@ -227,7 +231,7 @@
 .ds-card {
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--lavender-light);
   overflow: hidden;
 }
 .ds-card--mist { background: var(--mist); }
@@ -572,7 +576,7 @@
   padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 2.5rem);
 }
 .auth-card-wrap {
-  width: min(100%, 27rem);
+  width: min(100%, 31rem);
 }
 .auth-card-head {
   margin-bottom: 1.75rem;
@@ -685,4 +689,30 @@
   .auth-session-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ---------- Valid Field State & Checkmark Draw ---------- */
+.ds-input.is-valid {
+  border-color: var(--ok);
+}
+.ds-checkmark-draw {
+  color: var(--ok);
+  display: inline-block;
+}
+.ds-checkmark-circle {
+  stroke-dasharray: 126;
+  stroke-dashoffset: 126;
+  animation: ds-draw-circle 0.45s var(--ease) forwards;
+}
+.ds-checkmark-path {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: ds-draw-path 0.32s var(--ease) 0.28s forwards;
+}
+@keyframes ds-draw-circle {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ds-draw-path {
+  to { stroke-dashoffset: 0; }
 }

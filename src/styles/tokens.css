@@ -1,32 +1,48 @@
 /* =========================================================
-   RingCraft Design System — Foundational Tokens
-   Derived directly from the approved RingCraft landing page.
+   RingCraft Design System — 60 / 30 / 10 Color & Layout Tokens
+   60% Deep Black:     #050606
+   30% Warm Off-White: #F5F3EF
+   10% Electric Lime:  #C8FF00
    ========================================================= */
 
 :root {
-  /* Color Tokens */
-  --paper: #ffffff;
-  --mist: #f1f6fc;
-  --mist-2: #e3ecf8;
+  /* Core Brand Tokens */
+  --deep-black: #050606;
+  --off-white: #f5f3ef;
+  --electric-lime: #c8ff00;
+  --electric-lime-deep: #b2e600;
+
+  /* Light Mode Surface & Text Mapping */
+  --powder: #ebe8e1;
+  --powder-soft: #dedad1;
+  --powder-deep: #d1ccc1;
+  --lavender: var(--off-white);
+  --lavender-light: #ffffff;
+  --peach: var(--electric-lime);
+  --peach-deep: var(--electric-lime-deep);
+
+  --paper: var(--off-white);
+  --mist: #ece9e2;
+  --mist-2: #e0dcd3;
   --surface-elevated: #ffffff;
 
-  --ink: #0f2250;
-  --ink-2: #435781;
-  --cobalt: #1e3a8a;
-  --azure: #1b7bb8;
-  --cyan: #00c8f0;
+  --ink: var(--deep-black);
+  --ink-2: #484742;
+  --cobalt: var(--deep-black);
+  --azure: var(--deep-black);
+  --cyan: var(--electric-lime);
 
-  --line: rgba(15, 34, 80, 0.12);
-  --line-strong: rgba(15, 34, 80, 0.22);
+  --line: rgba(5, 6, 6, 0.12);
+  --line-strong: rgba(5, 6, 6, 0.24);
 
   /* Semantic Status Tokens */
-  --ok: #0b8f7e;
-  --ok-bg: rgba(11, 143, 126, 0.12);
-  --ask: #b7791f;
-  --ask-bg: rgba(183, 121, 31, 0.14);
-  --stop: #c0344f;
-  --stop-bg: rgba(192, 52, 79, 0.12);
-  --info-bg: rgba(27, 123, 184, 0.12);
+  --ok: #126b45;
+  --ok-bg: rgba(18, 107, 69, 0.12);
+  --ask: #855200;
+  --ask-bg: rgba(200, 255, 0, 0.28);
+  --stop: #b0233a;
+  --stop-bg: rgba(176, 35, 58, 0.12);
+  --info-bg: rgba(5, 6, 6, 0.08);
 
   /* Typography Families */
   --font-display: 'Bricolage Grotesque', 'Segoe UI', sans-serif;
@@ -35,15 +51,15 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Typography Scale */
-  --text-xs: 0.75rem;      /* 12px */
-  --text-sm: 0.875rem;     /* 14px */
-  --text-base: 1rem;       /* 16px */
-  --text-md: 1.0625rem;    /* 17px */
-  --text-lg: 1.2rem;       /* 19.2px */
-  --text-xl: 1.45rem;      /* 23.2px */
-  --text-2xl: clamp(1.75rem, 3vw, 2.25rem);
-  --text-3xl: clamp(2.1rem, 4.4vw, 3.5rem);
-  --text-4xl: clamp(3rem, 7.4vw, 6.3rem);
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.18rem;
+  --text-xl: 1.45rem;
+  --text-2xl: clamp(1.75rem, 2.8vw, 2.35rem);
+  --text-3xl: clamp(2.1rem, 4vw, 3.4rem);
+  --text-4xl: clamp(2.85rem, 6.2vw, 5.6rem);
 
   --leading-tight: 1.05;
   --leading-snug: 1.25;
@@ -62,9 +78,9 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
-  /* Layout & Radius Tokens */
+  /* Fluid Layout & Radius Tokens */
   --header-h: 4.5rem;
-  --container-max: 1180px;
+  --container-max: 1480px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -72,9 +88,9 @@
   --radius-pill: 999px;
 
   /* Elevation / Shadows */
-  --shadow-sm: 0 4px 12px -4px rgba(15, 34, 80, 0.08);
-  --shadow-md: 0 14px 32px -16px rgba(15, 34, 80, 0.22);
-  --shadow-lg: 0 24px 52px -20px rgba(15, 34, 80, 0.3);
+  --shadow-sm: 0 4px 12px -4px rgba(5, 6, 6, 0.1);
+  --shadow-md: 0 14px 32px -16px rgba(5, 6, 6, 0.2);
+  --shadow-lg: 0 24px 52px -20px rgba(5, 6, 6, 0.28);
 
   /* Z-Index Scale */
   --z-header: 50;
@@ -85,4 +101,106 @@
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* =========================================================
+   Dark Theme — 60% #050606, 30% #F5F3EF, 10% #C8FF00
+   ========================================================= */
+[data-theme='dark'] {
+  --powder: var(--deep-black);
+  --powder-soft: #141717;
+  --powder-deep: #020303;
+  --lavender: #0c0e0e;
+  --lavender-light: #131616;
+  --peach: var(--electric-lime);
+  --peach-deep: var(--electric-lime-deep);
+
+  --paper: var(--deep-black);
+  --mist: #0d0f0f;
+  --mist-2: #161919;
+  --surface-elevated: #141717;
+
+  --ink: var(--off-white);
+  --ink-2: #b8b5ad;
+  --cobalt: var(--electric-lime);
+  --azure: var(--electric-lime);
+  --cyan: var(--electric-lime);
+
+  --line: rgba(245, 243, 239, 0.13);
+  --line-strong: rgba(245, 243, 239, 0.24);
+
+  --ok: #5be8a6;
+  --ok-bg: rgba(91, 232, 166, 0.14);
+  --ask: var(--electric-lime);
+  --ask-bg: rgba(200, 255, 0, 0.14);
+  --stop: #ff6b81;
+  --stop-bg: rgba(255, 107, 129, 0.14);
+  --info-bg: rgba(245, 243, 239, 0.1);
+}
+
+/* Primary Buttons: Electric Lime #C8FF00 with Deep Black #050606 text */
+.btn-primary,
+.ds-btn--primary {
+  background: var(--electric-lime);
+  color: var(--deep-black);
+  border-color: var(--deep-black);
+}
+[data-theme='dark'] .btn-primary,
+[data-theme='dark'] .ds-btn--primary {
+  background: var(--electric-lime);
+  color: var(--deep-black);
+  border-color: var(--electric-lime);
+}
+.btn-primary:hover:not(:disabled),
+.ds-btn--primary:hover:not(:disabled) {
+  background: var(--electric-lime-deep);
+  box-shadow: 0 10px 26px -10px rgba(200, 255, 0, 0.55), 0 0 0 3px rgba(200, 255, 0, 0.28);
+}
+
+[data-theme='dark'] .app-topbar {
+  background: rgba(5, 6, 6, 0.92);
+}
+[data-theme='dark'] .ds-badge--cobalt,
+[data-theme='dark'] .app-nav-link.is-active {
+  background: rgba(200, 255, 0, 0.14);
+  color: var(--electric-lime);
+}
+[data-theme='dark'] .app-nav-link.is-active::before {
+  background: var(--electric-lime);
+}
+[data-theme='dark'] .ds-toggle-btn[aria-checked='true'] {
+  background: var(--electric-lime);
+  border-color: var(--electric-lime);
+}
+[data-theme='dark'] .ds-toggle-btn[aria-checked='true'] .ds-toggle-thumb {
+  background: var(--deep-black);
+}
+[data-theme='dark'] .ds-tab-pill {
+  background: var(--electric-lime);
+}
+[data-theme='dark'] .ds-tab[aria-selected='true'] {
+  color: var(--deep-black);
+}
+
+/* Circular Wipe View Transition */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: ringcraft-theme-wipe 0.48s var(--ease) both;
+}
+@keyframes ringcraft-theme-wipe {
+  from {
+    clip-path: circle(0px at var(--wipe-x, 90%) var(--wipe-y, 36px));
+  }
+  to {
+    clip-path: circle(var(--wipe-r, 150vmax) at var(--wipe-x, 90%) var(--wipe-y, 36px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
 }

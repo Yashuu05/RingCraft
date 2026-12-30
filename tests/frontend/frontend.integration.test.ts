@@ -121,3 +121,13 @@ test('apiRequest throws NETWORK_UNREACHABLE on transport failure', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+import { mapFirebaseError } from '../../src/lib/firebase.ts';
+
+test('mapFirebaseError handles OAuth, verification, and credential errors cleanly', () => {
+  assert.match(mapFirebaseError({ code: 'auth/wrong-password' }), /Incorrect email or password/);
+  assert.match(mapFirebaseError({ code: 'auth/popup-closed-by-user' }), /cancelled/);
+  assert.match(mapFirebaseError({ code: 'auth/popup-blocked' }), /blocked/);
+  assert.match(mapFirebaseError({ code: 'auth/expired-action-code' }), /expired/);
+  assert.match(mapFirebaseError({ code: 'auth/invalid-action-code' }), /invalid/);
+});

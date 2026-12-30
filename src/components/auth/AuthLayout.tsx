@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import mark from '../../assets/ringcraft-mark.png';
-import wordmark from '../../assets/ringcraft-wordmark.png';
+import BrandLogo from '../BrandLogo';
 import { Badge, Heading, Text } from '../../design-system';
 import { useAuth } from '../../context/AuthContext';
 import { ArrowRightIcon, ShieldCheckIcon } from '../Icons';
@@ -31,8 +30,7 @@ export default function AuthLayout({
             onNavigate('/');
           }}
         >
-          <img className="logo-blend brand-mark" src={mark} alt="" width={40} height={40} />
-          <img className="logo-blend brand-word" src={wordmark} alt="RingCraft" width={118} height={26} />
+          <BrandLogo variant="lockup" />
         </a>
 
         <div className="auth-brand-copy">

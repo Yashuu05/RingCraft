@@ -1,16 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { RING_COUNT, clamp, lerp, ringTransform, worldTransform } from '../lib/motion';
+import RingParticleBurst from './RingParticleBurst';
 
 type Pose = { scroll: number; x: number; y: number };
 
 /**
- * Four interlocking rings built from plain CSS 3D.
- * Scrolling twists them against each other; moving the pointer tilts the whole cluster.
+ * Four interlocking 3D rings paired with the isolated RingParticleBurst canvas.
+ * Scrolling twists the rings; pointer movement tilts the cluster; hover intensifies particle dispersion.
  */
 export default function RingStage() {
   const worldRef = useRef<HTMLDivElement>(null);
   const ringRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [hovered, setHovered] = useState(false);
+  const [pointerX, setPointerX] = useState(0);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,6 +41,7 @@ export default function RingStage() {
         Math.abs(current.y - target.y) < 0.0005;
       frame = settled ? 0 : requestAnimationFrame(step);
     };
+
     const kick = () => {
       if (reduceMotion) {
         Object.assign(current, target);
@@ -52,8 +56,10 @@ export default function RingStage() {
       kick();
     };
     const onPointer = (event: PointerEvent) => {
-      target.x = (event.clientX / window.innerWidth - 0.5) * 2;
+      const nx = (event.clientX / window.innerWidth - 0.5) * 2;
+      target.x = nx;
       target.y = (event.clientY / window.innerHeight - 0.5) * 2;
+      setPointerX(nx);
       kick();
     };
 
@@ -61,6 +67,7 @@ export default function RingStage() {
     apply();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointer, { passive: true });
+
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointer);
@@ -69,7 +76,13 @@ export default function RingStage() {
   }, []);
 
   return (
-    <div className="ring-stage" aria-hidden="true">
+    <div
+      className="ring-stage"
+      aria-hidden="true"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <RingParticleBurst burst={hovered} pointerX={pointerX} />
       <div className="ring-world" ref={worldRef}>
         {Array.from({ length: RING_COUNT }, (_, i) => (
           <div className="ring-assembly" style={{ '--i': i } as CSSProperties} key={i}>

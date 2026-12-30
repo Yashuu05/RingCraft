@@ -39,3 +39,9 @@ export type { ProgressBarProps, SkeletonProps, SkeletonHandoffProps } from './Sk
 
 export { EmptyState, ErrorState } from './FeedbackState';
 export type { EmptyStateProps, ErrorStateProps } from './FeedbackState';
+
+export { Odometer } from './Odometer';
+export type { OdometerProps } from './Odometer';
+
+export { CheckmarkDraw } from './CheckmarkDraw';
+export type { CheckmarkDrawProps } from './CheckmarkDraw';

@@ -12,9 +12,11 @@ export default function CallToAction() {
       id="get-started"
     >
       <div className="container cta-inner">
-        <p className="eyebrow cta-eyebrow">Get Started</p>
-        <h2>{cta.title}</h2>
-        <p>{cta.body}</p>
+        <div>
+          <p className="eyebrow cta-eyebrow">Get Started</p>
+          <h2>{cta.title}</h2>
+          <p>{cta.body}</p>
+        </div>
         <div className="cta-actions">
           <a
             className="btn btn-light"

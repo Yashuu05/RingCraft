@@ -6,12 +6,14 @@ export interface PasswordInputProps
   label: string;
   hint?: string;
   error?: string;
+  valid?: boolean;
 }
 
 export default function PasswordInput({
   label,
   hint,
   error,
+  valid,
   id,
   className = '',
   ...rest
@@ -29,7 +31,7 @@ export default function PasswordInput({
         <input
           id={inputId}
           type={visible ? 'text' : 'password'}
-          className={`ds-input auth-pw-input ${className}`.trim()}
+          className={`ds-input auth-pw-input${valid && !error ? ' is-valid' : ''} ${className}`.trim()}
           aria-invalid={Boolean(error) || undefined}
           {...rest}
         />

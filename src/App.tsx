@@ -7,7 +7,8 @@ import Features from './components/Features';
 import Journey from './components/Journey';
 import CallToAction from './components/CallToAction';
 import Footer from './components/Footer';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { SkeletonCard, ToastProvider } from './design-system';
 import { usePathname } from './lib/router';
 
@@ -34,13 +35,8 @@ function RouteFallback() {
 
 function AppRoutes() {
   const { pathname, navigate } = usePathname();
-  const { status } = useAuth();
 
   if (pathname === '/login') {
-    if (status === 'authenticated') {
-      navigate('/workspace', true);
-      return null;
-    }
     return (
       <Suspense fallback={<RouteFallback />}>
         <LoginPage onNavigate={navigate} />
@@ -49,10 +45,6 @@ function AppRoutes() {
   }
 
   if (pathname === '/signup') {
-    if (status === 'authenticated') {
-      navigate('/onboarding', true);
-      return null;
-    }
     return (
       <Suspense fallback={<RouteFallback />}>
         <SignupPage onNavigate={navigate} />
@@ -167,10 +159,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <AppRoutes />
-      </ToastProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
