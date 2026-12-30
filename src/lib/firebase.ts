@@ -1,0 +1,64 @@
+import { initializeApp, getApps } from 'firebase/app';
+import type { FirebaseApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import type { Auth } from 'firebase/auth';
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+};
+
+export const isFirebaseWebConfigured = Boolean(
+  firebaseConfig.apiKey &&
+    firebaseConfig.authDomain &&
+    firebaseConfig.projectId &&
+    firebaseConfig.appId,
+);
+
+let cachedApp: FirebaseApp | null = null;
+let cachedAuth: Auth | null = null;
+
+export function getFirebaseAuth(): Auth | null {
+  if (!isFirebaseWebConfigured) return null;
+  if (cachedAuth) return cachedAuth;
+
+  cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+  cachedAuth = getAuth(cachedApp);
+  return cachedAuth;
+}
+
+export function mapFirebaseError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code: unknown }).code)
+      : '';
+
+  switch (code) {
+    case 'auth/invalid-email':
+      return 'Enter a valid email address.';
+    case 'auth/user-disabled':
+      return 'This account has been disabled.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+      return 'Incorrect email or password.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/expired-action-code':
+      return 'This verification or reset link has expired. Request a new one.';
+    case 'auth/invalid-action-code':
+      return 'This verification or reset link is invalid or has already been used.';
+    case 'auth/network-request-failed':
+      return 'Network error while contacting authentication service.';
+    default:
+      return error instanceof Error ? error.message : 'Authentication failed.';
+  }
+}

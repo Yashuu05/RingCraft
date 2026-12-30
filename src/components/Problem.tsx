@@ -1,15 +1,20 @@
 import { problem } from '../data/content';
 import { useActiveItem } from '../hooks/useActiveItem';
-import { useScrollVar } from '../hooks/useScrollVar';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 
 export default function Problem() {
   const { active, register } = useActiveItem(problem.items.length);
-  const listRef = useScrollVar<HTMLUListElement>('pass');
+  const { ref: revealRef, revealed } = useScrollReveal<HTMLElement>();
 
   return (
-    <section className="section section--mist" id="problem">
+    <section
+      ref={revealRef}
+      className={`section section--mist reveal-section${revealed ? ' is-revealed' : ''}`}
+      id="problem"
+    >
       <div className="container problem-grid">
         <div className="problem-aside">
+          <p className="eyebrow">The Problem</p>
           <h2>{problem.title}</h2>
           <p className="lead">{problem.lead}</p>
           <figure className="stat">
@@ -22,7 +27,7 @@ export default function Problem() {
         </div>
 
         <div className="problem-main">
-          <ul className="problem-list" ref={listRef}>
+          <ul className="problem-list">
             {problem.items.map((item, i) => (
               <li
                 key={item.title}
@@ -30,12 +35,16 @@ export default function Problem() {
                 ref={register(i)}
                 className={`problem-row${i === active ? ' is-active' : ''}`}
               >
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
+                <span className="problem-num" aria-hidden="true">
+                  {item.index}
+                </span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </div>
               </li>
             ))}
           </ul>
-          <p className="problem-bridge">{problem.bridge}</p>
         </div>
       </div>
     </section>

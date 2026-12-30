@@ -1,4 +1,5 @@
 import { demoTargets, hero } from '../data/content';
+import { ArrowRightIcon } from './Icons';
 import RingStage from './RingStage';
 
 export default function Hero() {
@@ -6,9 +7,10 @@ export default function Hero() {
     <section className="hero" id="top">
       <div className="container hero-grid">
         <div className="hero-copy">
+          <p className="hero-eyebrow">{hero.eyebrow}</p>
           <h1 className="hero-title">
             {hero.titleLines.map((line, i) => (
-              <span className="hero-line" style={{ animationDelay: `${120 + i * 140}ms` }} key={line}>
+              <span className="hero-line" style={{ animationDelay: `${100 + i * 130}ms` }} key={line}>
                 {line}
               </span>
             ))}
@@ -17,6 +19,7 @@ export default function Hero() {
           <div className="hero-actions">
             <a className="btn btn-primary" href={hero.primary.href}>
               {hero.primary.label}
+              <ArrowRightIcon className="btn-icon" />
             </a>
             <a className="btn btn-ghost" href={hero.secondary.href}>
               {hero.secondary.label}
@@ -28,7 +31,7 @@ export default function Hero() {
       </div>
 
       <div className="container">
-        <dl className="targets" aria-label="Demo targets from the product brief">
+        <dl className="targets" aria-label="Key RingCraft architectural facts">
           {demoTargets.map((t) => (
             <div className="target" key={t.label}>
               <dt>

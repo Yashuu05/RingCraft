@@ -1,12 +1,20 @@
 import { footer } from '../data/content';
 import logo from '../assets/ringcraft-logo.png';
+import { GitHubIcon } from './Icons';
 
 export default function Footer() {
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <img className="logo-blend" src={logo} alt="RingCraft, agentic automation" width={190} />
+          <img
+            className="logo-blend"
+            src={logo}
+            alt="RingCraft, installable agentic workflows"
+            width={190}
+            height={54}
+            loading="lazy"
+          />
           <p>{footer.blurb}</p>
         </div>
         {footer.columns.map((col) => (
@@ -15,7 +23,19 @@ export default function Footer() {
             <ul>
               {col.links.map((link) => (
                 <li key={link.label}>
-                  <a href={link.href}>{link.label}</a>
+                  {'external' in link && link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="footer-ext"
+                    >
+                      <GitHubIcon />
+                      <span>{link.label}</span>
+                    </a>
+                  ) : (
+                    <a href={link.href}>{link.label}</a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -23,9 +43,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="container footer-legal">
-        <p>
-          &copy; {new Date().getFullYear()} RingCraft. All rights reserved.
-        </p>
+        <p>&copy; {new Date().getFullYear()} RingCraft · Team Avengers_Assemble.</p>
         <p>{footer.legal}</p>
       </div>
     </footer>

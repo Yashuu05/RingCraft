@@ -1,14 +1,21 @@
 import { journey } from '../data/content';
 import { useActiveItem } from '../hooks/useActiveItem';
+import { useScrollReveal } from '../hooks/useScrollReveal';
 import JourneyPanel from './JourneyPanels';
 
 export default function Journey() {
   const { active, register } = useActiveItem(journey.steps.length);
+  const { ref: revealRef, revealed } = useScrollReveal<HTMLElement>(0.08);
 
   return (
-    <section className="section" id="journey">
+    <section
+      ref={revealRef}
+      className={`section reveal-section${revealed ? ' is-revealed' : ''}`}
+      id="how-it-works"
+    >
       <div className="container">
         <header className="section-head">
+          <p className="eyebrow">How It Works</p>
           <h2>{journey.title}</h2>
           <p className="lead">{journey.lead}</p>
         </header>
