@@ -14,6 +14,7 @@ export default function RingStage() {
   const ringRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [hovered, setHovered] = useState(false);
   const [pointerX, setPointerX] = useState(0);
+  const [localCursor, setLocalCursor] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,12 +78,29 @@ export default function RingStage() {
 
   return (
     <div
-      className="ring-stage"
+      className={`ring-stage${hovered ? ' is-hovered' : ''}`}
       aria-hidden="true"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={(e) => {
+        setHovered(true);
+        const rect = e.currentTarget.getBoundingClientRect();
+        setLocalCursor({
+          x: (e.clientX - rect.left) / Math.max(1, rect.width),
+          y: (e.clientY - rect.top) / Math.max(1, rect.height),
+        });
+      }}
+      onMouseMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        setLocalCursor({
+          x: (e.clientX - rect.left) / Math.max(1, rect.width),
+          y: (e.clientY - rect.top) / Math.max(1, rect.height),
+        });
+      }}
+      onMouseLeave={() => {
+        setHovered(false);
+        setLocalCursor(null);
+      }}
     >
-      <RingParticleBurst burst={hovered} pointerX={pointerX} />
+      <RingParticleBurst burst={hovered} pointerX={pointerX} cursor={localCursor} />
       <div className="ring-world" ref={worldRef}>
         {Array.from({ length: RING_COUNT }, (_, i) => (
           <div className="ring-assembly" style={{ '--i': i } as CSSProperties} key={i}>

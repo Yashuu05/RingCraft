@@ -80,21 +80,27 @@
   aspect-ratio: 1;
   margin-inline: auto;
   perspective: 1500px;
+  cursor: pointer;
 }
 .ring-dither-canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
 }
 .ring-world {
   position: absolute;
   inset: 0;
   z-index: 1;
   transform-style: preserve-3d;
-  will-change: transform;
+  will-change: transform, opacity, filter;
+  transition: opacity 0.45s var(--ease), filter 0.45s var(--ease);
+}
+.ring-stage.is-hovered .ring-world {
+  opacity: 0.14;
+  filter: blur(2px);
 }
 .ring-assembly {
   position: absolute;
@@ -102,6 +108,19 @@
   transform-style: preserve-3d;
   animation: assemble 1.7s var(--ease) both;
   animation-delay: calc(var(--i) * 130ms);
+  transition: transform 0.55s var(--ease), opacity 0.45s var(--ease);
+}
+.ring-stage.is-hovered .ring-assembly {
+  transform: translateZ(calc((var(--i) - 1.5) * 26px)) scale(1.06);
+}
+.ring-stage.is-hovered .ring {
+  opacity: 0.35;
+  filter: saturate(1.2);
+}
+.ring-stage.is-hovered .ring-core {
+  opacity: 0.35;
+  transform: translate(-50%, -50%) scale(0.86);
+  box-shadow: 0 0 64px 18px rgba(200, 255, 0, 0.55);
 }
 @keyframes assemble {
   from {
