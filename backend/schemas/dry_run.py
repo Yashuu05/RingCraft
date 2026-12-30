@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from backend.domain.enums import ExecutionPlanStatus, PermissionOperation, RiskLevel
 from backend.schemas.permissions import PermissionGrantRead
@@ -92,3 +92,90 @@ class PlanApprovalResponse(BaseModel):
     plan_hash: str
     status: ExecutionPlanStatus
     approved_at: datetime | None
+
+
+class PlanGenerateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile_id: str = Field(min_length=1, max_length=128)
+    goal: str = Field(min_length=3, max_length=2000)
+    required_inputs: list[str] = Field(default_factory=list)
+    requested_paths: list[str] = Field(default_factory=list)
+
+    @field_validator("goal")
+    @classmethod
+    def _validate_goal(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Goal must contain at least 3 non-whitespace characters.")
+        return cleaned
+
+
+class PlanGenerateScanSummary(BaseModel):
+    summary: str = ""
+    available_inputs: list[str] = Field(default_factory=list)
+    discovered_files: list[str] = Field(default_factory=list)
+    missing_inputs: list[str] = Field(default_factory=list)
+    ambiguous_inputs: list[str] = Field(default_factory=list)
+    blocked_sensitive_count: int = 0
+
+
+class ClarificationCandidateSchema(BaseModel):
+    binding_key: str
+    relative_path: str
+    name: str
+    confidence: float
+    match_reason: str
+
+
+class ClarificationItemSchema(BaseModel):
+    input_name: str
+    status: Literal["FOUND", "MISSING", "AMBIGUOUS"]
+    evidence: str = ""
+    candidates: list[ClarificationCandidateSchema] = Field(default_factory=list)
+
+
+class PlanGenerateResponse(BaseModel):
+    status: Literal["planned", "clarification_required"]
+    profile_id: str
+    workflow_id: str | None = None
+    workflow_version_id: str | None = None
+    execution_plan_id: str | None = None
+    plan_hash: str | None = None
+    plan_status: ExecutionPlanStatus | None = None
+    superseded_plan_id: str | None = None
+    plan_revision: int | None = None
+    step_count: int = 0
+    required_permissions_count: int = 0
+    scan_summary: PlanGenerateScanSummary
+    clarification_requirements: list[str] = Field(default_factory=list)
+    clarification_items: list[ClarificationItemSchema] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+
+
+class PlanClarifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile_id: str = Field(min_length=1, max_length=128)
+    goal: str = Field(min_length=3, max_length=2000)
+    required_inputs: list[str] = Field(default_factory=list)
+    requested_paths: list[str] = Field(default_factory=list)
+    clarifications: dict[str, str] = Field(min_length=1)
+
+    @field_validator("goal")
+    @classmethod
+    def _validate_clarify_goal(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Goal must contain at least 3 non-whitespace characters.")
+        return cleaned
+
+
+class PlanReplanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile_id: str = Field(min_length=1, max_length=128)
+    execution_plan_id: str = Field(min_length=1, max_length=128)
+    resolution_strategy: Literal["adapt_destination", "rescan_bindings", "select_candidate"] = "adapt_destination"
+    clarifications: dict[str, str] = Field(default_factory=dict)
+    replan_attempt: int = Field(default=1, ge=1, le=5)

@@ -371,3 +371,221 @@ export function installRingflowWorkflow(
     baseUrl: LOCAL_API_BASE_URL,
   });
 }
+
+export interface LocalUserProfileRead {
+  id: string;
+  firebase_uid?: string | null;
+  display_name: string;
+  preferred_language: string;
+  timezone: string;
+  preferences_json: Record<string, unknown>;
+  status: 'ACTIVE' | 'DISABLED' | string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EnvironmentBindingRead {
+  id: string;
+  profile_id: string;
+  binding_key: string;
+  resource_type: 'DIRECTORY' | 'FILE' | 'APPLICATION' | 'OTHER' | string;
+  display_label: string;
+  verification_status: string;
+  last_verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExecutionPlanSummaryRead {
+  id: string;
+  workflow_version_id: string;
+  profile_id: string;
+  plan_revision: number;
+  plan_hash: string;
+  status: string;
+  created_at: string;
+}
+
+export interface PlanGenerateRequest {
+  profile_id: string;
+  goal: string;
+  required_inputs?: string[];
+  requested_paths?: string[];
+}
+
+export interface PlanGenerateScanSummary {
+  summary: string;
+  available_inputs: string[];
+  discovered_files?: string[];
+  missing_inputs: string[];
+  ambiguous_inputs: string[];
+  blocked_sensitive_count: number;
+}
+
+export interface ClarificationCandidate {
+  binding_key: string;
+  relative_path: string;
+  name: string;
+  confidence: number;
+  match_reason: string;
+}
+
+export interface ClarificationItem {
+  input_name: string;
+  status: 'FOUND' | 'MISSING' | 'AMBIGUOUS';
+  evidence: string;
+  candidates: ClarificationCandidate[];
+}
+
+export interface PlanGenerateResponse {
+  status: 'planned' | 'clarification_required';
+  profile_id: string;
+  workflow_id: string | null;
+  workflow_version_id: string | null;
+  execution_plan_id: string | null;
+  plan_hash: string | null;
+  plan_status: string | null;
+  superseded_plan_id?: string | null;
+  plan_revision?: number | null;
+  step_count: number;
+  required_permissions_count: number;
+  scan_summary: PlanGenerateScanSummary;
+  clarification_requirements: string[];
+  clarification_items?: ClarificationItem[];
+  errors: string[];
+}
+
+export interface PlanClarifyRequest {
+  profile_id: string;
+  goal: string;
+  required_inputs?: string[];
+  requested_paths?: string[];
+  clarifications: Record<string, string>;
+}
+
+export interface PlanReplanRequest {
+  profile_id: string;
+  execution_plan_id: string;
+  resolution_strategy: 'adapt_destination' | 'rescan_bindings' | 'select_candidate';
+  clarifications?: Record<string, string>;
+  replan_attempt?: number;
+}
+
+export function listLocalProfiles(
+  localToken: string,
+  signal?: AbortSignal,
+): Promise<LocalUserProfileRead[]> {
+  return apiRequest<LocalUserProfileRead[]>('/profiles', {
+    method: 'GET',
+    localToken,
+    baseUrl: LOCAL_API_BASE_URL,
+    signal,
+  });
+}
+
+export function createLocalProfile(
+  localToken: string,
+  payload: { display_name: string; preferred_language?: string; timezone?: string },
+): Promise<LocalUserProfileRead> {
+  return apiRequest<LocalUserProfileRead>('/profiles', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function listProfileBindings(
+  localToken: string,
+  profileId: string,
+  signal?: AbortSignal,
+): Promise<EnvironmentBindingRead[]> {
+  return apiRequest<EnvironmentBindingRead[]>(
+    `/profiles/${encodeURIComponent(profileId)}/bindings`,
+    {
+      method: 'GET',
+      localToken,
+      baseUrl: LOCAL_API_BASE_URL,
+      signal,
+    },
+  );
+}
+
+export function createProfileBinding(
+  localToken: string,
+  profileId: string,
+  payload: {
+    binding_key: string;
+    resource_type: 'DIRECTORY' | 'FILE' | 'APPLICATION' | 'OTHER';
+    local_reference: string;
+    display_label: string;
+  },
+): Promise<EnvironmentBindingRead> {
+  return apiRequest<EnvironmentBindingRead>(
+    `/profiles/${encodeURIComponent(profileId)}/bindings`,
+    {
+      method: 'POST',
+      localToken,
+      body: payload,
+      baseUrl: LOCAL_API_BASE_URL,
+    },
+  );
+}
+
+export function listProfilePlans(
+  localToken: string,
+  profileId: string,
+  signal?: AbortSignal,
+): Promise<ExecutionPlanSummaryRead[]> {
+  return apiRequest<ExecutionPlanSummaryRead[]>(
+    `/profiles/${encodeURIComponent(profileId)}/plans`,
+    {
+      method: 'GET',
+      localToken,
+      baseUrl: LOCAL_API_BASE_URL,
+      signal,
+    },
+  );
+}
+
+export function generateExecutionPlan(
+  localToken: string,
+  payload: PlanGenerateRequest,
+  signal?: AbortSignal,
+): Promise<PlanGenerateResponse> {
+  return apiRequest<PlanGenerateResponse>('/plans/generate', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+    signal,
+  });
+}
+
+export function clarifyExecutionPlan(
+  localToken: string,
+  payload: PlanClarifyRequest,
+  signal?: AbortSignal,
+): Promise<PlanGenerateResponse> {
+  return apiRequest<PlanGenerateResponse>('/plans/clarify', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+    signal,
+  });
+}
+
+export function replanExecutionPlan(
+  localToken: string,
+  payload: PlanReplanRequest,
+  signal?: AbortSignal,
+): Promise<PlanGenerateResponse> {
+  return apiRequest<PlanGenerateResponse>('/plans/replan', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+    signal,
+  });
+}

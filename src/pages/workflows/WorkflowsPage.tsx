@@ -25,6 +25,7 @@ import AppShell from '../../components/shell/AppShell';
 import BilingualReportViewer from '../../components/workflows/BilingualReportViewer';
 import DryRunConsentCard from '../../components/workflows/DryRunConsentCard';
 import ExecutionTimeline from '../../components/workflows/ExecutionTimeline';
+import ProfilePlanSelector from '../../components/workflows/ProfilePlanSelector';
 import { useAuth } from '../../context/AuthContext';
 import {
   Badge,
@@ -300,31 +301,40 @@ export default function WorkflowsPage({ onNavigate }: WorkflowsPageProps) {
                 </div>
               </CardHeader>
               <CardBody>
-                <form className="dash-inline-form" onSubmit={handleLoadPreview} noValidate>
-                  <Input
-                    label="Local Profile ID"
-                    placeholder="UserProfile UUID"
-                    value={profileId}
-                    onChange={(e) => setProfileId(e.target.value)}
-                    error={formErrors.profileId}
-                    required
+                <form onSubmit={handleLoadPreview} noValidate style={{ display: 'grid', gap: '1rem' }}>
+                  <ProfilePlanSelector
+                    localToken={localApiToken}
+                    profileId={profileId}
+                    planId={planId}
+                    onProfileChange={(next) => {
+                      setProfileId(next);
+                      setPreview(null);
+                      setRunDetail(null);
+                      setVerification(null);
+                      setReport(null);
+                      setLogs([]);
+                    }}
+                    onPlanChange={setPlanId}
+                    onOpenTokenModal={() => {
+                      setTokenDraft(localApiToken);
+                      setTokenModalOpen(true);
+                    }}
+                    profileError={formErrors.profileId}
+                    planError={formErrors.planId}
                   />
-                  <Input
-                    label="Execution Plan ID"
-                    placeholder="ExecutionPlan UUID"
-                    value={planId}
-                    onChange={(e) => setPlanId(e.target.value)}
-                    error={formErrors.planId}
-                    required
-                  />
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    asyncState={previewLoading ? 'loading' : 'idle'}
-                    loadingLabel="Running Dry-Run…"
-                  >
-                    Preview Plan
-                  </Button>
+                  {localApiToken && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        asyncState={previewLoading ? 'loading' : 'idle'}
+                        loadingLabel="Running Dry-Run…"
+                        disabled={!profileId || !planId}
+                      >
+                        Preview Plan
+                      </Button>
+                    </div>
+                  )}
                 </form>
               </CardBody>
             </Card>

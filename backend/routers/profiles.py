@@ -3,16 +3,28 @@
 from __future__ import annotations
 
 from datetime import datetime
-from fastapi import APIRouter, Depends, Query, status
+from pathlib import Path
+from fastapi import APIRouter, Depends, Header, Query, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.core.api_security import require_local_api_auth
+from backend.core.exceptions import RingCraftAPIError
 from backend.core.lifecycle import get_db
+from backend.domain.enums import BindingResourceType, ProfileStatus
 from backend.models.execution_plan import ExecutionPlan
-from backend.repositories import UserProfileRepository
-from backend.schemas.profile import UserProfileCreate, UserProfileRead
+from backend.repositories import EnvironmentBindingRepository, UserProfileRepository
+from backend.domain.exceptions import DuplicateEntityError
+from backend.schemas.profile import (
+    EnvironmentBindingCreate,
+    EnvironmentBindingRead,
+    UserProfileCreate,
+    UserProfileRead,
+)
+from backend.security.contracts import PolicyDecisionType
+from backend.security.path_policy import PathPolicyGuard
+from backend.security.security_context import TrustedResourceBinding
 
 router = APIRouter(
     prefix="/profiles",
@@ -80,3 +92,127 @@ def list_profile_plans(
     )
     rows = list(db.scalars(stmt))
     return [ExecutionPlanSummaryRead.model_validate(r) for r in rows]
+
+
+def _require_owned_active_profile(
+    db: Session,
+    profile_id: str,
+    x_ringcraft_profile_id: str | None,
+):
+    profile = UserProfileRepository(db).get_by_id(profile_id)
+    if profile is None:
+        raise RingCraftAPIError(
+            code="PROFILE_NOT_FOUND",
+            message="User profile was not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    if profile.status != ProfileStatus.ACTIVE:
+        raise RingCraftAPIError(
+            code="PROFILE_UNAUTHORIZED",
+            message="User profile is disabled or unauthorized.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    if x_ringcraft_profile_id is not None and x_ringcraft_profile_id.strip() != profile.id:
+        raise RingCraftAPIError(
+            code="PROFILE_UNAUTHORIZED",
+            message="Authenticated profile does not own the requested profile.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    return profile
+
+
+@router.get(
+    "/{profile_id}/bindings",
+    response_model=list[EnvironmentBindingRead],
+    summary="List environment bindings for a local profile",
+)
+def list_profile_bindings(
+    profile_id: str,
+    limit: int = Query(default=100, ge=1, le=200),
+    db: Session = Depends(get_db),
+    x_ringcraft_profile_id: str | None = Header(default=None, alias="X-RingCraft-Profile-Id"),
+) -> list[EnvironmentBindingRead]:
+    profile = _require_owned_active_profile(db, profile_id, x_ringcraft_profile_id)
+    rows = EnvironmentBindingRepository(db).list_by_profile(profile.id, limit=limit)
+    return [EnvironmentBindingRead.model_validate(r) for r in rows]
+
+
+@router.post(
+    "/{profile_id}/bindings",
+    response_model=EnvironmentBindingRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a validated environment binding for a local profile",
+)
+def create_profile_binding(
+    profile_id: str,
+    payload: EnvironmentBindingCreate,
+    db: Session = Depends(get_db),
+    x_ringcraft_profile_id: str | None = Header(default=None, alias="X-RingCraft-Profile-Id"),
+) -> EnvironmentBindingRead:
+    profile = _require_owned_active_profile(db, profile_id, x_ringcraft_profile_id)
+
+    raw_ref = payload.local_reference.strip()
+    guard = PathPolicyGuard()
+    if payload.resource_type in (BindingResourceType.DIRECTORY, BindingResourceType.FILE):
+        candidate_binding = TrustedResourceBinding(
+            binding_key=payload.binding_key,
+            local_root_path=raw_ref,
+            resource_type=payload.resource_type.value,
+        )
+        validation = guard.validate_against_bindings(
+            raw_ref,
+            {payload.binding_key: candidate_binding},
+            must_exist=True,
+            must_be_dir=(payload.resource_type == BindingResourceType.DIRECTORY),
+        )
+        if validation.decision != PolicyDecisionType.ALLOW:
+            raise RingCraftAPIError(
+                code="INVALID_ENVIRONMENT_PATH",
+                message=validation.message,
+                status_code=getattr(
+                    status,
+                    "HTTP_422_UNPROCESSABLE_CONTENT",
+                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                ),
+            )
+        normalized_ref = str(Path(raw_ref).resolve(strict=False))
+        if payload.resource_type == BindingResourceType.FILE and not Path(normalized_ref).is_file():
+            raise RingCraftAPIError(
+                code="INVALID_ENVIRONMENT_PATH",
+                message="Target path must be an existing file for FILE bindings.",
+                status_code=getattr(
+                    status,
+                    "HTTP_422_UNPROCESSABLE_CONTENT",
+                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                ),
+            )
+    else:
+        lex_err = guard._lexical_check(raw_ref)
+        if lex_err is not None:
+            raise RingCraftAPIError(
+                code="INVALID_ENVIRONMENT_PATH",
+                message=lex_err[1],
+                status_code=getattr(
+                    status,
+                    "HTTP_422_UNPROCESSABLE_CONTENT",
+                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                ),
+            )
+        normalized_ref = raw_ref
+
+    try:
+        binding = EnvironmentBindingRepository(db).create(
+            profile_id=profile.id,
+            binding_key=payload.binding_key,
+            resource_type=payload.resource_type,
+            local_reference=normalized_ref,
+            display_label=payload.display_label.strip(),
+        )
+    except DuplicateEntityError as exc:
+        raise RingCraftAPIError(
+            code="DUPLICATE_BINDING",
+            message=str(exc),
+            status_code=status.HTTP_409_CONFLICT,
+        ) from exc
+
+    return EnvironmentBindingRead.model_validate(binding)
