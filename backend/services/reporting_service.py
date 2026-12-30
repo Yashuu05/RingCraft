@@ -378,23 +378,14 @@ class VerificationAndReportingService:
             missing_outputs=all_missing,
             invalid_archives=all_invalid_archives,
             step_evidence=evidence,
-            artifacts=self.list_artifacts(run_id=run.id, profile_id=run.profile_id),
+            artifacts=self._serialize_artifacts(self.artifacts.list_by_run(run.id), roots),
         )
 
-    def verify_run(
+    def _serialize_artifacts(
         self,
-        *,
-        run_id: str,
-        profile_id: str,
-        request_id: str | None = None,
-    ) -> RunVerificationResponse:
-        run = self._require_run_for_profile(run_id, profile_id)
-        return self.verify_run_internal(run, request_id=request_id)
-
-    def list_artifacts(self, *, run_id: str, profile_id: str) -> list[ExecutionArtifactRead]:
-        self._require_run_for_profile(run_id, profile_id)
-        roots = self._binding_roots(profile_id)
-        rows = self.artifacts.list_by_run(run_id)
+        rows: list[ExecutionArtifact],
+        roots: list[tuple[str, Path]],
+    ) -> list[ExecutionArtifactRead]:
         return [
             ExecutionArtifactRead(
                 id=a.id,
@@ -413,6 +404,22 @@ class VerificationAndReportingService:
             )
             for a in rows
         ]
+
+    def verify_run(
+        self,
+        *,
+        run_id: str,
+        profile_id: str,
+        request_id: str | None = None,
+    ) -> RunVerificationResponse:
+        run = self._require_run_for_profile(run_id, profile_id)
+        return self.verify_run_internal(run, request_id=request_id)
+
+    def list_artifacts(self, *, run_id: str, profile_id: str) -> list[ExecutionArtifactRead]:
+        self._require_run_for_profile(run_id, profile_id)
+        roots = self._binding_roots(profile_id)
+        rows = self.artifacts.list_by_run(run_id)
+        return self._serialize_artifacts(rows, roots)
 
     def list_audit_logs(
         self,

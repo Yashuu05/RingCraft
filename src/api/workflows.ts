@@ -1,0 +1,302 @@
+import { apiRequest, LOCAL_API_BASE_URL } from './client';
+import type { AuditLogItem } from './dashboard';
+
+export interface DryRunStepPreview {
+  step_key: string;
+  sequence_number: number;
+  action: string;
+  dependency_keys: string[];
+  affected_paths: string[];
+  planned_destinations: string[];
+  required_permissions: string[];
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  approval_required: boolean;
+  policy_status: 'READY' | 'MISSING_CONSENT' | 'BLOCKED';
+  reason_code: string;
+  message: string;
+  rollback_supported: boolean;
+}
+
+export interface DryRunPermissionItem {
+  resource_reference: string;
+  operation: string;
+  scope: string;
+}
+
+export interface DryRunPreviewResponse {
+  execution_plan_id: string;
+  workflow_version_id: string;
+  plan_revision: number;
+  plan_hash: string;
+  plan_status: string;
+  environment_fingerprint: string;
+  environment_changed: boolean;
+  can_approve: boolean;
+  steps: DryRunStepPreview[];
+  expected_outputs: Array<Record<string, unknown>>;
+  required_permissions: DryRunPermissionItem[];
+  missing_permissions: DryRunPermissionItem[];
+  blocked_actions: string[];
+  approval_required_steps: string[];
+  rollback_available: boolean;
+}
+
+export interface PermissionConsentDecision {
+  resource_reference: string;
+  operation: string;
+  scope: string;
+  decision: 'GRANTED' | 'DENIED';
+}
+
+export interface PermissionConsentResponse {
+  execution_plan_id: string;
+  plan_hash: string;
+  granted_count: number;
+  denied_count: number;
+}
+
+export interface PlanApprovalResponse {
+  execution_plan_id: string;
+  plan_hash: string;
+  status: string;
+  approved_at: string | null;
+}
+
+export interface HITLApprovalRead {
+  id: string;
+  workflow_run_id: string;
+  step_execution_id: string | null;
+  action_type: string;
+  resource_reference: string;
+  reason_summary: string;
+  status: string;
+  created_at: string;
+}
+
+export interface RunStepStatusRead {
+  step_execution_id: string;
+  step_key: string;
+  sequence_number: number;
+  action: string;
+  attempt_number: number;
+  status: string;
+  verification_status: string;
+  error_code: string | null;
+  error_summary: string | null;
+}
+
+export interface WorkflowRunDetailResponse {
+  run_id: string;
+  workflow_version_id: string;
+  execution_plan_id: string;
+  profile_id: string;
+  thread_id: string;
+  status: string;
+  plan_hash: string;
+  idempotency_key: string;
+  started_at: string | null;
+  completed_at: string | null;
+  failure_code: string | null;
+  failure_summary: string | null;
+  steps: RunStepStatusRead[];
+  pending_approvals: HITLApprovalRead[];
+}
+
+export interface RollbackResult {
+  run_id: string;
+  status: string;
+  reverted_count: number;
+  failed_count: number;
+  skipped_count: number;
+  messages: string[];
+}
+
+export interface ExecutionArtifactRead {
+  id: string;
+  display_name: string;
+  resource_reference: string;
+  content_type: string;
+  size_bytes: number;
+  checksum: string;
+  verification_status: string;
+}
+
+export interface RunVerificationResponse {
+  run_id: string;
+  run_status: string;
+  outcome: string;
+  overall_verified: boolean;
+  missing_outputs: string[];
+  invalid_archives: string[];
+  artifacts: ExecutionArtifactRead[];
+}
+
+export interface ExecutionReportResponse {
+  run_id: string;
+  objective: string;
+  outcome: string;
+  run_status: string;
+  execution_duration_ms: number;
+  rollback_available: boolean;
+  summary_en: string;
+  summary_hi: string;
+  artifacts: ExecutionArtifactRead[];
+  missing_outputs: string[];
+  invalid_archives: string[];
+}
+
+export function previewExecutionPlan(
+  localToken: string,
+  profileId: string,
+  executionPlanId: string,
+): Promise<DryRunPreviewResponse> {
+  return apiRequest<DryRunPreviewResponse>('/plans/dry-run', {
+    method: 'POST',
+    localToken,
+    body: { profile_id: profileId, execution_plan_id: executionPlanId },
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function recordPlanConsent(
+  localToken: string,
+  payload: {
+    profile_id: string;
+    execution_plan_id: string;
+    expected_plan_hash: string;
+    decisions: PermissionConsentDecision[];
+  },
+): Promise<PermissionConsentResponse> {
+  return apiRequest<PermissionConsentResponse>('/plans/consent', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function approveExecutionPlan(
+  localToken: string,
+  payload: {
+    profile_id: string;
+    execution_plan_id: string;
+    expected_plan_hash: string;
+  },
+): Promise<PlanApprovalResponse> {
+  return apiRequest<PlanApprovalResponse>('/plans/approve', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function startWorkflowRun(
+  localToken: string,
+  payload: {
+    profile_id: string;
+    execution_plan_id: string;
+    expected_plan_hash: string;
+    idempotency_key: string;
+  },
+): Promise<WorkflowRunDetailResponse> {
+  return apiRequest<WorkflowRunDetailResponse>('/runs', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function getWorkflowRun(
+  localToken: string,
+  runId: string,
+  profileId: string,
+  signal?: AbortSignal,
+): Promise<WorkflowRunDetailResponse> {
+  return apiRequest<WorkflowRunDetailResponse>(
+    `/runs/${encodeURIComponent(runId)}?profile_id=${encodeURIComponent(profileId)}`,
+    { localToken, baseUrl: LOCAL_API_BASE_URL, signal },
+  );
+}
+
+export function decideRunApproval(
+  localToken: string,
+  runId: string,
+  approvalId: string,
+  payload: { profile_id: string; decision: 'APPROVED' | 'REJECTED'; decision_reason?: string },
+): Promise<WorkflowRunDetailResponse> {
+  return apiRequest<WorkflowRunDetailResponse>(
+    `/runs/${encodeURIComponent(runId)}/approvals/${encodeURIComponent(approvalId)}`,
+    { method: 'POST', localToken, body: payload, baseUrl: LOCAL_API_BASE_URL },
+  );
+}
+
+export function cancelWorkflowRun(
+  localToken: string,
+  runId: string,
+  profileId: string,
+  reason = 'Cancelled from RingCraft UI',
+): Promise<WorkflowRunDetailResponse> {
+  return apiRequest<WorkflowRunDetailResponse>(
+    `/runs/${encodeURIComponent(runId)}/cancel`,
+    {
+      method: 'POST',
+      localToken,
+      body: { profile_id: profileId, reason },
+      baseUrl: LOCAL_API_BASE_URL,
+    },
+  );
+}
+
+export function rollbackWorkflowRun(
+  localToken: string,
+  runId: string,
+  profileId: string,
+  reason = 'User requested rollback',
+): Promise<RollbackResult> {
+  return apiRequest<RollbackResult>(
+    `/runs/${encodeURIComponent(runId)}/rollback`,
+    {
+      method: 'POST',
+      localToken,
+      body: { profile_id: profileId, reason },
+      baseUrl: LOCAL_API_BASE_URL,
+    },
+  );
+}
+
+export function verifyWorkflowRun(
+  localToken: string,
+  runId: string,
+  profileId: string,
+): Promise<RunVerificationResponse> {
+  return apiRequest<RunVerificationResponse>(
+    `/runs/${encodeURIComponent(runId)}/verify?profile_id=${encodeURIComponent(profileId)}`,
+    { method: 'POST', localToken, baseUrl: LOCAL_API_BASE_URL },
+  );
+}
+
+export function getWorkflowRunReport(
+  localToken: string,
+  runId: string,
+  profileId: string,
+): Promise<ExecutionReportResponse> {
+  return apiRequest<ExecutionReportResponse>(
+    `/runs/${encodeURIComponent(runId)}/report?profile_id=${encodeURIComponent(profileId)}`,
+    { localToken, baseUrl: LOCAL_API_BASE_URL },
+  );
+}
+
+export function getWorkflowRunLogs(
+  localToken: string,
+  runId: string,
+  profileId: string,
+  limit = 50,
+  offset = 0,
+): Promise<AuditLogItem[]> {
+  return apiRequest<AuditLogItem[]>(
+    `/runs/${encodeURIComponent(runId)}/logs?profile_id=${encodeURIComponent(profileId)}&limit=${limit}&offset=${offset}`,
+    { localToken, baseUrl: LOCAL_API_BASE_URL },
+  );
+}

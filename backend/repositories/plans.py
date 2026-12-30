@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from backend.domain.enums import ExecutionPlanStatus
 from backend.domain.exceptions import EntityNotFoundError, ImmutableEntityError
@@ -87,7 +87,12 @@ class ExecutionPlanRepository:
         return plan
 
     def get_plan(self, plan_id: str) -> ExecutionPlan | None:
-        return self.session.get(ExecutionPlan, plan_id)
+        stmt = (
+            select(ExecutionPlan)
+            .options(selectinload(ExecutionPlan.steps))
+            .where(ExecutionPlan.id == plan_id)
+        )
+        return self.session.scalar(stmt)
 
     def require_plan(self, plan_id: str) -> ExecutionPlan:
         plan = self.get_plan(plan_id)
@@ -98,6 +103,7 @@ class ExecutionPlanRepository:
     def list_revisions(self, workflow_version_id: str, profile_id: str) -> list[ExecutionPlan]:
         stmt = (
             select(ExecutionPlan)
+            .options(selectinload(ExecutionPlan.steps))
             .where(
                 ExecutionPlan.workflow_version_id == workflow_version_id,
                 ExecutionPlan.profile_id == profile_id,

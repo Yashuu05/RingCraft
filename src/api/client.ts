@@ -2,13 +2,13 @@ import type { ApiErrorBody } from '../types/api';
 
 const DEFAULT_API_BASE = 'http://127.0.0.1:8000/api/v1';
 
+const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+
 export const CLOUD_API_BASE_URL =
-  (import.meta.env.VITE_CLOUD_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
-  DEFAULT_API_BASE;
+  viteEnv?.VITE_CLOUD_API_BASE_URL?.replace(/\/$/, '') || DEFAULT_API_BASE;
 
 export const LOCAL_API_BASE_URL =
-  (import.meta.env.VITE_LOCAL_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
-  DEFAULT_API_BASE;
+  viteEnv?.VITE_LOCAL_API_BASE_URL?.replace(/\/$/, '') || DEFAULT_API_BASE;
 
 export class RingCraftRequestError extends Error {
   readonly code: string;

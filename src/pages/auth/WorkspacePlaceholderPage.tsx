@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import mark from '../../assets/ringcraft-mark.png';
-import wordmark from '../../assets/ringcraft-wordmark.png';
+import AppShell from '../../components/shell/AppShell';
 import { useAuth } from '../../context/AuthContext';
 import {
   Badge,
@@ -15,80 +13,57 @@ import {
 } from '../../design-system';
 
 interface WorkspacePlaceholderPageProps {
+  currentPath: string;
+  sectionTitle: string;
+  sectionDescription: string;
   onNavigate: (to: string) => void;
 }
 
 export default function WorkspacePlaceholderPage({
+  currentPath,
+  sectionTitle,
+  sectionDescription,
   onNavigate,
 }: WorkspacePlaceholderPageProps) {
   const {
     firebaseUser,
     profile,
-    capabilities,
     localApiToken,
     resendVerificationEmail,
     refreshVerificationStatus,
-    logout,
   } = useAuth();
   const { notify } = useToast();
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const emailVerified = Boolean(firebaseUser?.emailVerified || profile?.email_verified);
 
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    await logout();
-    notify({ title: 'Signed out', tone: 'info' });
-    onNavigate('/');
-  };
-
   return (
-    <div className="auth-workspace-shell">
-      <header className="site-header is-scrolled">
-        <div className="container header-row">
-          <a
-            href="/"
-            className="brand"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('/');
-            }}
-          >
-            <img className="logo-blend brand-mark" src={mark} alt="" width={40} height={40} />
-            <img className="logo-blend brand-word" src={wordmark} alt="RingCraft" width={118} height={26} />
-          </a>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <Badge tone="cobalt">{capabilities?.app_mode ?? 'CLOUD'} mode</Badge>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onNavigate('/onboarding')}
-            >
-              Preferences
-            </Button>
-            <Button
-              variant="subtle"
-              size="sm"
-              asyncState={loggingOut ? 'loading' : 'idle'}
-              loadingLabel="Signing out…"
-              onClick={handleLogout}
-            >
-              Sign out
-            </Button>
-          </div>
+    <AppShell
+      currentPath={currentPath}
+      breadcrumbs={[
+        { label: 'RingCraft', href: '/workspace' },
+        { label: sectionTitle },
+      ]}
+      onNavigate={onNavigate}
+    >
+      <div style={{ display: 'grid', gap: '1.5rem' }}>
+        <div>
+          <Text variant="eyebrow">Authenticated Shell</Text>
+          <Heading as="h1" size="h2">
+            {sectionTitle}
+          </Heading>
+          <Text variant="lead">{sectionDescription}</Text>
         </div>
-      </header>
 
-      <main className="container" style={{ paddingBlock: '3.5rem', maxWidth: '48rem' }}>
         <Card variant="elevated">
           <CardHeader>
             <div className="auth-row-between">
               <div>
-                <Text variant="eyebrow">Authenticated Session</Text>
-                <Heading as="h1" size="h3">
-                  Welcome, {profile?.display_name || firebaseUser?.displayName || 'User'}
+                <Heading as="h2" size="h4">
+                  Session & Profile Summary
                 </Heading>
+                <Text variant="muted">
+                  Ready for the next phase of dashboard and workflow screens.
+                </Text>
               </div>
               <Badge tone={emailVerified ? 'ok' : 'ask'} dot>
                 {emailVerified ? 'Email verified' : 'Verification pending'}
@@ -98,6 +73,10 @@ export default function WorkspacePlaceholderPage({
 
           <CardBody>
             <dl className="auth-session-grid">
+              <div>
+                <dt>Display name</dt>
+                <dd>{profile?.display_name || firebaseUser?.displayName || '—'}</dd>
+              </div>
               <div>
                 <dt>Email</dt>
                 <dd>{profile?.email || firebaseUser?.email || '—'}</dd>
@@ -125,7 +104,7 @@ export default function WorkspacePlaceholderPage({
             {!emailVerified && (
               <div className="auth-notice auth-notice--warn" style={{ marginTop: '1.25rem' }}>
                 <p>Verify your email address to complete account verification.</p>
-                <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.75rem' }}>
+                <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem' }}>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -156,7 +135,7 @@ export default function WorkspacePlaceholderPage({
             )}
           </CardBody>
         </Card>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

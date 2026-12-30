@@ -59,6 +59,7 @@ class ExecutionPlan(Base):
         "ExecutionPlanStep",
         back_populates="execution_plan",
         order_by="ExecutionPlanStep.sequence_number",
+        lazy="selectin",
     )
 
 
