@@ -2,6 +2,8 @@ import { initializeApp, getApps } from 'firebase/app';
 import type { FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import type { Auth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -21,14 +23,32 @@ export const isFirebaseWebConfigured = Boolean(
 
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
+let cachedDb: Firestore | null = null;
 
-export function getFirebaseAuth(): Auth | null {
+export function getFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseWebConfigured) return null;
-  if (cachedAuth) return cachedAuth;
+  if (cachedApp) return cachedApp;
 
   cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-  cachedAuth = getAuth(cachedApp);
+  return cachedApp;
+}
+
+export function getFirebaseAuth(): Auth | null {
+  const app = getFirebaseApp();
+  if (!app) return null;
+  if (cachedAuth) return cachedAuth;
+
+  cachedAuth = getAuth(app);
   return cachedAuth;
+}
+
+export function getFirebaseFirestore(): Firestore | null {
+  const app = getFirebaseApp();
+  if (!app) return null;
+  if (cachedDb) return cachedDb;
+
+  cachedDb = getFirestore(app);
+  return cachedDb;
 }
 
 export function mapFirebaseError(error: unknown): string {

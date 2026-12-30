@@ -1,10 +1,96 @@
 rules_version = '2';
 
-// RingCraft Phase 03B — Server-Mediated Firestore Security Rules
-// All client reads and writes are mediated by the authenticated FastAPI backend
-// using Firebase Admin SDK. Direct client Firestore access is denied by default.
+// RingCraft — Production Firestore Security Rules (Least-Privilege & Immutable Versions)
+// Enforces:
+// 1. Authenticated access only (no anonymous reads/writes).
+// 2. Private user profiles & saved workflow libraries scoped strictly to request.auth.uid.
+// 3. Private DRAFT workflows; PUBLIC discovery only when visibility == 'PUBLIC' && publication_status == 'PUBLISHED'.
+// 4. Immutable workflow versions (update/delete denied).
+// 5. Deny-by-default for all other collections (local execution/grants/audit/rollback never stored in Firestore).
+
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function workflowDoc(workflowId) {
+      return get(/databases/$(database)/documents/workflows/$(workflowId)).data;
+    }
+
+    function isWorkflowOwner(workflowId) {
+      return isSignedIn() && workflowDoc(workflowId).owner_uid == request.auth.uid;
+    }
+
+    function isWorkflowPublic(data) {
+      return data.visibility == 'PUBLIC' && data.publication_status == 'PUBLISHED';
+    }
+
+    // Cloud user profile: users/{uid}
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.preferred_language in ['en', 'hi']
+        && request.resource.data.account_status == 'ACTIVE';
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.preferred_language in ['en', 'hi']
+        && request.resource.data.account_status in ['ACTIVE', 'DISABLED'];
+      allow delete: if false;
+
+      // User's imported/saved workflow library: users/{uid}/library/{entryId}
+      match /library/{entryId} {
+        allow read, create, update: if isOwner(uid);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Reusable cloud workflows: workflows/{workflowId}
+    match /workflows/{workflowId} {
+      allow read: if isSignedIn()
+        && (resource.data.owner_uid == request.auth.uid || isWorkflowPublic(resource.data));
+
+      allow create: if isSignedIn()
+        && request.resource.data.owner_uid == request.auth.uid
+        && request.resource.data.visibility == 'PRIVATE'
+        && request.resource.data.publication_status == 'DRAFT'
+        && request.resource.data.latest_version_number == 0;
+
+      allow update: if isSignedIn()
+        && resource.data.owner_uid == request.auth.uid
+        && request.resource.data.owner_uid == resource.data.owner_uid
+        && request.resource.data.visibility in ['PRIVATE', 'PUBLIC']
+        && request.resource.data.publication_status in ['DRAFT', 'PUBLISHED', 'ARCHIVED']
+        && (
+          request.resource.data.publication_status != 'PUBLISHED'
+          || (request.resource.data.latest_version_number >= 1 && request.resource.data.latest_version_id is string)
+        );
+
+      allow delete: if false;
+
+      // Immutable workflow versions: workflows/{workflowId}/versions/{versionId}
+      match /versions/{versionId} {
+        allow read: if isSignedIn()
+          && (isWorkflowOwner(workflowId) || isWorkflowPublic(workflowDoc(workflowId)));
+
+        allow create: if isWorkflowOwner(workflowId)
+          && request.resource.data.workflow_id == workflowId
+          && request.resource.data.created_by_uid == request.auth.uid
+          && request.resource.data.version_number >= 1
+          && request.resource.data.content_hash is string
+          && request.resource.data.content_hash.size() == 64;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Deny all other paths by default
     match /{document=**} {
       allow read, write: if false;
     }
