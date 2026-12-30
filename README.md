@@ -46,17 +46,18 @@ RingCraft/
 │   ├── schemas/                    # Pydantic v2 request/response & .ringflow contracts
 │   ├── security/                   # PathPolicyGuard, SensitiveResourcePolicy, DeterministicPolicyEngine
 │   ├── services/                   # Execution, Dry-Run, Rollback, Reporting, Package, Cloud services
-│   ├── routers/                    # health, capabilities, sandbox, plans, runs, packages, cloud
+│   ├── routers/                    # health, capabilities, sandbox, profiles, plans, runs, packages, cloud
 │   ├── integrations/firebase/      # Firebase Admin SDK lifecycle, token verification, Firestore client
 │   ├── synthetic/                  # Synthetic workspace generator (normal, mutated, security)
 │   └── workflow/                   # LangGraph graph, agents, guarded tools, scanner, planner, adaptive
 ├── migrations/                     # Alembic migrations (824fd2fccd0f -> 92baea5d09e5)
 ├── src/                            # React 18 + TypeScript + Vite frontend
-│   ├── api/                        # Typed REST clients (auth, dashboard, workflows, cache)
-│   ├── components/                 # Landing sections, AppShell, AgentPipelineView, DryRunConsentCard, etc.
-│   ├── context/AuthContext.tsx     # Firebase Auth + cloud bootstrap context
+│   ├── api/                        # Typed REST clients (auth, dashboard, workflows, gallery, packages, cache)
+│   ├── components/                 # Landing sections, AppShell, AgentPipelineView, DryRunConsentCard, ProfilePlanSelector, etc.
+│   ├── context/                    # AuthContext (Firebase + local token) & ThemeContext
+│   ├── design-system/              # Reusable UI primitives, skeletons, toasts, form controls, checkmark draw
 │   ├── lib/firebase.ts             # Firebase Web SDK (Auth + Firestore)
-│   └── pages/                      # Auth, Onboarding, Dashboard, Workflows, Agent Console
+│   └── pages/                      # Auth, Onboarding, Dashboard, Workflows, Agent Console, Gallery, Packages, Settings
 ├── tests/                          # Unit, integration, and deterministic workflow v1 tests
 ├── docs/                           # Architecture, security threat model, OpenAPI specs, API contracts
 ├── firestore.rules                 # Least-privilege Firestore security rules
@@ -164,6 +165,10 @@ $env:GOOGLE_APPLICATION_CREDENTIALS="<path-to-service-account.json>"
    npm run preview
    ```
 
+### Frontend Capabilities
+- **Agent Console (`/agents`):** Select or create local profiles, register `PathPolicyGuard`-validated environment bindings, generate `DRAFT` execution plans from natural-language goals (`POST /api/v1/plans/generate`), resolve `clarification_required` prompts against discovered workspace files (`POST /api/v1/plans/clarify`), replan on destination collisions (`POST /api/v1/plans/replan`), and step through Dry-Run → Consent → Exact-Hash Approval → Live Execution → HITL → Verification → Bilingual (English/Hindi) Reports.
+- **Controlled Workflows (`/workflows`):** Load persisted profile plans via `ProfilePlanSelector` for dry-run inspection, permission consent, approval, and execution monitoring.
+
 ---
 
 ## 7. Firebase & Cloud Firestore Setup
@@ -186,8 +191,9 @@ $env:GOOGLE_APPLICATION_CREDENTIALS="<path-to-service-account.json>"
 | Area | Endpoints | Auth |
 | :--- | :--- | :--- |
 | **System** | `GET /api/v1/health`, `/health/ready`, `/health/providers`, `/version`, `/capabilities` | Public |
+| **Local Profiles & Bindings** | `GET/POST /api/v1/profiles`, `GET /profiles/{id}/plans`, `GET/POST /profiles/{id}/bindings` | `X-RingCraft-Token` |
 | **Sandbox** | `POST /api/v1/sandbox/generate` | `X-RingCraft-Token` |
-| **Planning & Consent** | `POST /api/v1/plans/dry-run`, `/plans/consent`, `/plans/approve` | `X-RingCraft-Token` |
+| **Planning & Consent** | `POST /api/v1/plans/generate`, `/plans/clarify`, `/plans/replan`, `/plans/dry-run`, `/plans/consent`, `/plans/approve` | `X-RingCraft-Token` |
 | **Execution & HITL** | `POST /api/v1/runs`, `GET /runs/{id}`, `GET /runs/{id}/approvals`, `POST /runs/{id}/approvals/{aid}`, `POST /runs/{id}/cancel`, `POST /runs/{id}/rollback` | `X-RingCraft-Token` |
 | **Audit & Reports** | `GET /api/v1/runs/{id}/logs`, `GET /runs/{id}/artifacts`, `POST /runs/{id}/verify`, `GET /runs/{id}/report` | `X-RingCraft-Token` |
 | **Packages (`.ringflow`)** | `POST /api/v1/packages/export`, `/packages/import`, `/packages/install` | `X-RingCraft-Token` |
@@ -199,13 +205,28 @@ Full OpenAPI schemas are exported at `docs/api/openapi.v1.json` (LOCAL) and `doc
 
 ## 9. Running Tests
 
-Run the full deterministic backend test suite (SQLite + mocked Firebase + synthetic workspaces; no live LLM keys or live Firebase credentials required):
+Run the integration test suite (covering profiles, environment bindings, plan generation, clarification, replanning, dry-run, consent, approval, controlled execution, HITL, verification, `.ringflow` packages, and cloud sharing):
+
+```powershell
+$env:DEBUG="false"
+python -m pytest tests/integration -q
+```
+
+**Integration Suite:** `38 passed` (verified with `DEBUG=false`).
+
+Run the frontend TypeScript check and Vite production build:
+
+```powershell
+npm run build
+```
+
+*(Note: On Windows PowerShell, if your shell has `DEBUG=WARN` set globally, set `$env:DEBUG="false"` before running `uvicorn` or `pytest` so Pydantic `Settings.DEBUG` parses cleanly.)*
+
+Full deterministic backend test suite (when `.venv` with all dependencies is configured):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/test_workflow_v1.py tests/integration tests/unit_tests/test_app_config.py tests/unit_tests/test_database.py tests/unit_tests/test_api_security.py tests/unit_tests/test_api_errors.py tests/unit_tests/test_tools_pytest.py tests/unit_tests/test_migrations.py tests/unit_tests/test_domain_state_machines.py tests/unit_tests/test_domain_contracts_and_hashing.py tests/unit_tests/test_repositories_and_transactions.py tests/unit_tests/test_firebase_config_and_security.py tests/unit_tests/test_firebase_auth_and_cloud_isolation.py tests/unit_tests/test_migration_firebase_uid.py tests/unit_tests/test_path_policy.py tests/unit_tests/test_windows_path_security.py tests/unit_tests/test_sensitive_resource_and_recursive.py tests/unit_tests/test_permission_plan_approval_and_engine.py tests/unit_tests/test_guarded_tools.py tests/unit_tests/test_scanner_intelligence.py tests/unit_tests/test_dynamic_planner.py tests/unit_tests/test_adaptive_personalisation.py -q
 ```
-
-**Verified Baseline:** `82 passed, 0 failed, 0 skipped`.
 
 ---
 
