@@ -17,25 +17,12 @@ const SignupPage = lazy(() => import('./pages/auth/SignupPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const AuthActionPage = lazy(() => import('./pages/auth/AuthActionPage'));
 const OnboardingPage = lazy(() => import('./pages/auth/OnboardingPage'));
-const WorkspacePlaceholderPage = lazy(() => import('./pages/auth/WorkspacePlaceholderPage'));
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage'));
 const WorkflowsPage = lazy(() => import('./pages/workflows/WorkflowsPage'));
 const AgentConsolePage = lazy(() => import('./pages/agents/AgentConsolePage'));
-
-const SHELL_ROUTES: Record<string, { title: string; description: string }> = {
-  '/packages': {
-    title: 'Packages (.ringflow)',
-    description: 'Export, import, and install portable .ringflow workflow bundles.',
-  },
-  '/gallery': {
-    title: 'Cloud Gallery',
-    description: 'Discover published workflows and import immutable versions to your library.',
-  },
-  '/settings': {
-    title: 'Preferences',
-    description: 'Configure report language, output naming conventions, and session settings.',
-  },
-};
+const PackagesPage = lazy(() => import('./pages/packages/PackagesPage'));
+const GalleryPage = lazy(() => import('./pages/gallery/GalleryPage'));
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'));
 
 function RouteFallback() {
   return (
@@ -129,17 +116,31 @@ function AppRoutes() {
     );
   }
 
-  const shellMeta = SHELL_ROUTES[pathname];
-  if (shellMeta) {
+  if (pathname === '/packages') {
     return (
       <Suspense fallback={<RouteFallback />}>
         <ProtectedRoute onNavigate={navigate}>
-          <WorkspacePlaceholderPage
-            currentPath={pathname}
-            sectionTitle={shellMeta.title}
-            sectionDescription={shellMeta.description}
-            onNavigate={navigate}
-          />
+          <PackagesPage onNavigate={navigate} />
+        </ProtectedRoute>
+      </Suspense>
+    );
+  }
+
+  if (pathname === '/gallery') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <ProtectedRoute onNavigate={navigate}>
+          <GalleryPage onNavigate={navigate} />
+        </ProtectedRoute>
+      </Suspense>
+    );
+  }
+
+  if (pathname === '/settings') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <ProtectedRoute onNavigate={navigate}>
+          <SettingsPage onNavigate={navigate} />
         </ProtectedRoute>
       </Suspense>
     );

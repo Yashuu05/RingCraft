@@ -41,8 +41,9 @@ export default function DryRunConsentCard({
 
   useEffect(() => {
     const initial: Record<string, boolean> = {};
+    const highRiskOps = new Set(['MOVE', 'DELETE', 'ARCHIVE', 'OVERWRITE']);
     for (const p of preview.missing_permissions) {
-      initial[permKey(p)] = true;
+      initial[permKey(p)] = !highRiskOps.has(p.operation.toUpperCase());
     }
     setGrantedMap(initial);
     setConsentState('idle');

@@ -86,7 +86,7 @@ export default function AuthLayout({
               <strong>Firebase Web Config Missing:</strong> Add{' '}
               <code>VITE_FIREBASE_API_KEY</code>, <code>VITE_FIREBASE_AUTH_DOMAIN</code>,{' '}
               <code>VITE_FIREBASE_PROJECT_ID</code>, and <code>VITE_FIREBASE_APP_ID</code> to{' '}
-              <code>.env.local</code> to enable live authentication.
+              <code>.env</code> to enable live authentication.
             </div>
           )}
 

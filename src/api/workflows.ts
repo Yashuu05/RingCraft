@@ -300,3 +300,74 @@ export function getWorkflowRunLogs(
     { localToken, baseUrl: LOCAL_API_BASE_URL },
   );
 }
+
+export interface PackageExportResponse {
+  package_id: string;
+  workflow_version_id: string;
+  package_name: string;
+  package_format: string;
+  package_schema_version: string;
+  package_checksum: string;
+  package_size_bytes: number;
+  package_base64: string;
+}
+
+export interface PackageImportResponse {
+  package_id: string;
+  workflow_id: string;
+  workflow_version_id: string;
+  workflow_name: string;
+  package_checksum: string;
+  validation_status: string;
+  required_binding_keys: string[];
+  required_permissions_count: number;
+  inherited_permissions_count: number;
+}
+
+export interface PackageInstallResponse {
+  status: 'planned' | 'clarification_required' | 'rejected';
+  workflow_version_id: string;
+  execution_plan_id: string | null;
+  plan_hash: string | null;
+  missing_bindings: string[];
+  clarification_requirements: string[];
+  requires_fresh_consent: boolean;
+  inherited_permissions_count: number;
+  errors: string[];
+}
+
+export function exportRingflowPackage(
+  localToken: string,
+  payload: { profile_id: string; workflow_version_id: string; package_name?: string },
+): Promise<PackageExportResponse> {
+  return apiRequest<PackageExportResponse>('/packages/export', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function importRingflowPackage(
+  localToken: string,
+  payload: { profile_id: string; package_base64: string; source_type?: 'LOCAL' | 'CLOUD' },
+): Promise<PackageImportResponse> {
+  return apiRequest<PackageImportResponse>('/packages/import', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function installRingflowWorkflow(
+  localToken: string,
+  payload: { profile_id: string; workflow_version_id: string; goal_override?: string },
+): Promise<PackageInstallResponse> {
+  return apiRequest<PackageInstallResponse>('/packages/install', {
+    method: 'POST',
+    localToken,
+    body: payload,
+    baseUrl: LOCAL_API_BASE_URL,
+  });
+}

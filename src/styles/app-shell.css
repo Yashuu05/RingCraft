@@ -9,6 +9,34 @@
   background: var(--mist);
   transition: grid-template-columns 0.26s var(--ease);
 }
+body:has(.app-shell)::before {
+  display: none;
+}
+.app-shell .ds-btn {
+  border-radius: 8px;
+}
+.app-shell .ds-card {
+  box-shadow: 0 1px 2px rgba(15, 34, 80, 0.04);
+}
+.mono-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 0.18rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--mist);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pkg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 1rem;
+}
 .app-shell.is-collapsed {
   grid-template-columns: 4.5rem minmax(0, 1fr);
 }
