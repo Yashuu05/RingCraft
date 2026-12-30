@@ -16,6 +16,7 @@ export default function Header({ onNavigate }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState<DropdownKey>(null);
+  const [activeNav, setActiveNav] = useState<string>('');
   const [notchOffset, setNotchOffset] = useState<number>(36);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -28,7 +29,7 @@ export default function Header({ onNavigate }: HeaderProps) {
   const featuresBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -81,7 +82,9 @@ export default function Header({ onNavigate }: HeaderProps) {
     if (!q) return searchEntries.slice(0, 5);
     return searchEntries.filter(
       (item) =>
-        item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q),
+        item.title.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q),
     );
   }, [query]);
 
@@ -89,7 +92,8 @@ export default function Header({ onNavigate }: HeaderProps) {
     setActiveIdx(0);
   }, [query, searchOpen]);
 
-  const closeAll = () => {
+  const closeAll = (hash?: string) => {
+    if (hash) setActiveNav(hash);
     setOpenMenu(null);
     setSearchOpen(false);
     setMobileOpen(false);
@@ -115,7 +119,7 @@ export default function Header({ onNavigate }: HeaderProps) {
     if (e.key === 'Enter' && filteredResults[activeIdx]) {
       e.preventDefault();
       const target = filteredResults[activeIdx];
-      closeAll();
+      closeAll(target.href);
       const el = document.querySelector(target.href);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth' });
@@ -128,125 +132,196 @@ export default function Header({ onNavigate }: HeaderProps) {
   return (
     <header ref={headerRef} className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="container header-row">
-        <a className="brand" href="#top" aria-label="RingCraft, back to top" onClick={closeAll}>
+        <a className="brand" href="#top" aria-label="RingCraft, back to top" onClick={() => closeAll('#top')}>
           <BrandLogo variant="lockup" />
         </a>
 
         <nav id="primary-nav" className={`nav${mobileOpen ? ' is-open' : ''}`} aria-label="Primary">
-          <div className="nav-item has-dropdown">
-            <button
-              ref={productBtnRef}
-              type="button"
-              className={`nav-trigger${openMenu === 'product' ? ' is-open' : ''}`}
-              aria-expanded={openMenu === 'product'}
-              aria-controls="menu-product"
-              onClick={() => toggleDropdown('product')}
-            >
-              Product
-              <ChevronDownIcon className="nav-chevron" />
-            </button>
-            <div
-              id="menu-product"
-              className={`notch-menu${openMenu === 'product' ? ' is-open' : ''}`}
-              style={{ '--notch-x': `${notchOffset}px` } as CSSProperties}
-              role="region"
-              aria-label="Product menu"
-            >
-              {navDropdowns.product.items.map((item) => (
-                <a key={item.href + item.label} href={item.href} className="notch-link" onClick={closeAll}>
-                  <span className="notch-link-title">{item.label}</span>
-                  <span className="notch-link-desc">{item.description}</span>
-                </a>
-              ))}
+          <div className="nav-notch-pill">
+            <div className="nav-item has-dropdown">
+              <button
+                ref={productBtnRef}
+                type="button"
+                className={`nav-trigger${openMenu === 'product' ? ' is-open' : ''}`}
+                aria-expanded={openMenu === 'product'}
+                aria-controls="menu-product"
+                onClick={() => toggleDropdown('product')}
+              >
+                <span>Product</span>
+                <ChevronDownIcon className="nav-chevron" />
+              </button>
+              <div
+                id="menu-product"
+                className={`notch-menu${openMenu === 'product' ? ' is-open' : ''}`}
+                style={{ '--notch-x': `${notchOffset}px` } as CSSProperties}
+                role="region"
+                aria-label="Product menu"
+              >
+                {navDropdowns.product.items.map((item) => (
+                  <a
+                    key={item.href + item.label}
+                    href={item.href}
+                    className="notch-link"
+                    onClick={() => closeAll(item.href)}
+                  >
+                    <span className="notch-link-title">{item.label}</span>
+                    <span className="notch-link-desc">{item.description}</span>
+                  </a>
+                ))}
+              </div>
             </div>
+
+            <div className="nav-item has-dropdown">
+              <button
+                ref={featuresBtnRef}
+                type="button"
+                className={`nav-trigger${openMenu === 'features' ? ' is-open' : ''}`}
+                aria-expanded={openMenu === 'features'}
+                aria-controls="menu-features"
+                onClick={() => toggleDropdown('features')}
+              >
+                <span>Features</span>
+                <ChevronDownIcon className="nav-chevron" />
+              </button>
+              <div
+                id="menu-features"
+                className={`notch-menu${openMenu === 'features' ? ' is-open' : ''}`}
+                style={{ '--notch-x': `${notchOffset}px` } as CSSProperties}
+                role="region"
+                aria-label="Features menu"
+              >
+                {navDropdowns.features.items.map((item) => (
+                  <a
+                    key={item.href + item.label}
+                    href={item.href}
+                    className="notch-link"
+                    onClick={() => closeAll(item.href)}
+                  >
+                    <span className="notch-link-title">{item.label}</span>
+                    <span className="notch-link-desc">{item.description}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <a
+              href="#how-it-works"
+              className={`nav-pill-link${activeNav === '#how-it-works' ? ' is-active' : ''}`}
+              onClick={() => closeAll('#how-it-works')}
+            >
+              How it works
+            </a>
+            <a
+              href="#problem"
+              className={`nav-pill-link${activeNav === '#problem' ? ' is-active' : ''}`}
+              onClick={() => closeAll('#problem')}
+            >
+              About
+            </a>
           </div>
 
-          <div className="nav-item has-dropdown">
-            <button
-              ref={featuresBtnRef}
-              type="button"
-              className={`nav-trigger${openMenu === 'features' ? ' is-open' : ''}`}
-              aria-expanded={openMenu === 'features'}
-              aria-controls="menu-features"
-              onClick={() => toggleDropdown('features')}
+          <div className="nav-mobile-actions">
+            <a
+              href="/login"
+              className="nav-login"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  closeAll();
+                  onNavigate('/login');
+                }
+              }}
             >
-              Features
-              <ChevronDownIcon className="nav-chevron" />
-            </button>
-            <div
-              id="menu-features"
-              className={`notch-menu${openMenu === 'features' ? ' is-open' : ''}`}
-              style={{ '--notch-x': `${notchOffset}px` } as CSSProperties}
-              role="region"
-              aria-label="Features menu"
+              Login
+            </a>
+            <a
+              className="btn btn-primary nav-cta"
+              href="/signup"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  closeAll();
+                  onNavigate('/signup');
+                }
+              }}
             >
-              {navDropdowns.features.items.map((item) => (
-                <a key={item.href + item.label} href={item.href} className="notch-link" onClick={closeAll}>
-                  <span className="notch-link-title">{item.label}</span>
-                  <span className="notch-link-desc">{item.description}</span>
-                </a>
-              ))}
-            </div>
+              Get Started
+            </a>
           </div>
+        </nav>
 
-          <a href="#how-it-works" onClick={closeAll}>
-            How it works
-          </a>
-          <a href="#problem" onClick={closeAll}>
-            About
-          </a>
-
-          <div className={`header-search${searchOpen ? ' is-open' : ''}`}>
+        <div className="header-actions">
+          <div className={`search-box${searchOpen ? ' is-open' : ''}`}>
             <button
               ref={searchBtnRef}
               type="button"
-              className="search-toggle"
+              className="search-box-icon"
               aria-expanded={searchOpen}
               aria-controls="header-search-panel"
-              aria-label={searchOpen ? 'Close search' : 'Search sections'}
+              aria-label={searchOpen ? 'Search input open' : 'Search sections'}
               onClick={() => {
                 setOpenMenu(null);
-                setSearchOpen((v) => !v);
+                if (!searchOpen) {
+                  setSearchOpen(true);
+                } else {
+                  searchInputRef.current?.focus();
+                }
               }}
             >
-              {searchOpen ? <CloseIcon /> : <SearchIcon />}
+              <SearchIcon />
             </button>
 
-            <div id="header-search-panel" className="search-expand">
-              <label htmlFor="ringcraft-search-input" className="sr-only">
-                Search RingCraft sections
-              </label>
-              <input
-                ref={searchInputRef}
-                id="ringcraft-search-input"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Jump to feature, safety, or step…"
-                tabIndex={searchOpen ? 0 : -1}
-              />
-              {searchOpen && (
-                <ul className="search-results" role="listbox" aria-label="Matching sections">
-                  {filteredResults.length > 0 ? (
-                    filteredResults.map((item, idx) => (
-                      <li key={item.title} role="option" aria-selected={idx === activeIdx}>
-                        <a
-                          href={item.href}
-                          className={idx === activeIdx ? 'is-highlighted' : undefined}
-                          onClick={closeAll}
-                        >
-                          <span>{item.title}</span>
-                          <span className="search-cat">{item.category}</span>
-                        </a>
-                      </li>
-                    ))
-                  ) : (
-                    <li className="search-empty">No matching sections found.</li>
-                  )}
-                </ul>
-              )}
-            </div>
+            <input
+              ref={searchInputRef}
+              id="header-search-panel"
+              type="text"
+              className="search-box-input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search features, safety…"
+              aria-label="Search RingCraft sections"
+              tabIndex={searchOpen ? 0 : -1}
+            />
+
+            {searchOpen && (
+              <button
+                type="button"
+                className="search-box-close"
+                aria-label="Close search"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setQuery('');
+                  searchBtnRef.current?.focus();
+                }}
+              >
+                <CloseIcon />
+              </button>
+            )}
+
+            {searchOpen && (
+              <ul className="search-results" role="listbox" aria-label="Matching sections">
+                {filteredResults.length > 0 ? (
+                  filteredResults.map((item, idx) => (
+                    <li key={item.title} role="option" aria-selected={idx === activeIdx}>
+                      <a
+                        href={item.href}
+                        className={idx === activeIdx ? 'is-highlighted' : undefined}
+                        onClick={() => closeAll(item.href)}
+                      >
+                        <div className="search-result-text">
+                          <span className="search-result-title">{item.title}</span>
+                          <span className="search-result-desc">{item.description}</span>
+                        </div>
+                        <span className="search-cat">{item.category}</span>
+                      </a>
+                    </li>
+                  ))
+                ) : (
+                  <li className="search-empty">No matching sections found.</li>
+                )}
+              </ul>
+            )}
           </div>
 
           <button
@@ -286,19 +361,19 @@ export default function Header({ onNavigate }: HeaderProps) {
               Get Started
             </a>
           </div>
-        </nav>
 
-        <button
-          type="button"
-          className={`nav-toggle${mobileOpen ? ' is-open' : ''}`}
-          aria-expanded={mobileOpen}
-          aria-controls="primary-nav"
-          onClick={() => setMobileOpen((v) => !v)}
-        >
-          <span className="nav-toggle-bar" />
-          <span className="nav-toggle-bar" />
-          <span className="sr-only">{mobileOpen ? 'Close menu' : 'Open menu'}</span>
-        </button>
+          <button
+            type="button"
+            className={`nav-toggle${mobileOpen ? ' is-open' : ''}`}
+            aria-expanded={mobileOpen}
+            aria-controls="primary-nav"
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            <span className="nav-toggle-bar" />
+            <span className="nav-toggle-bar" />
+            <span className="sr-only">{mobileOpen ? 'Close menu' : 'Open menu'}</span>
+          </button>
+        </div>
       </div>
     </header>
   );

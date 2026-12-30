@@ -59,14 +59,54 @@ export const navDropdowns: Record<'product' | 'features', NavGroup> = {
 };
 
 export const searchEntries = [
-  { title: 'The Problem: Why shared scripts break', category: 'Problem', href: '#problem' },
-  { title: 'The Solution: Adaptive planner + policy checker', category: 'Solution', href: '#solution' },
-  { title: 'Adaptive Folder Resolution', category: 'Feature', href: '#feature-adaptive' },
-  { title: 'Dry-Run Preview, HITL Approvals & Rollback', category: 'Feature', href: '#feature-safety' },
-  { title: 'One-File .ringflow Packaging & Bilingual Logs', category: 'Feature', href: '#feature-package' },
-  { title: 'How RingCraft Works (Step-by-Step)', category: 'Journey', href: '#how-it-works' },
-  { title: 'DevSubmit & Digest Flow', category: 'Flagship', href: '#feature-adaptive' },
-  { title: 'Get Started with RingCraft', category: 'CTA', href: '#get-started' },
+  {
+    title: 'The Problem: Why shared scripts break',
+    category: 'Problem',
+    description: 'Hardcoded paths, blind execution risks, and focus loss.',
+    href: '#problem',
+  },
+  {
+    title: 'The Solution: Adaptive planner + policy checker',
+    category: 'Solution',
+    description: '5-stage architecture from read-only scan to verified report.',
+    href: '#solution',
+  },
+  {
+    title: 'Adaptive Folder Resolution',
+    category: 'Feature',
+    description: 'Finds moved or renamed files across declared folders.',
+    href: '#feature-adaptive',
+  },
+  {
+    title: 'Dry-Run Preview, HITL Approvals & Rollback',
+    category: 'Feature',
+    description: 'Preview changes, approve risky steps, and undo in reverse order.',
+    href: '#feature-safety',
+  },
+  {
+    title: 'One-File .ringflow Packaging & Bilingual Logs',
+    category: 'Feature',
+    description: 'Portable SHA-256 bundles with English and Hindi audit logs.',
+    href: '#feature-package',
+  },
+  {
+    title: 'How RingCraft Works (Step-by-Step)',
+    category: 'Journey',
+    description: 'Six steps from opening a .ringflow file to a verified finish.',
+    href: '#how-it-works',
+  },
+  {
+    title: 'DevSubmit & Digest Flow',
+    category: 'Flagship',
+    description: 'Flagship multi-step student and developer submission routine.',
+    href: '#feature-adaptive',
+  },
+  {
+    title: 'Get Started with RingCraft',
+    category: 'CTA',
+    description: 'Explore the repository or launch the local workspace.',
+    href: '#get-started',
+  },
 ];
 
 export const hero = {
