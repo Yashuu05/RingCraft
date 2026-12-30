@@ -136,10 +136,10 @@ uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```powershell
 $env:APP_MODE="CLOUD"
 $env:FIREBASE_ENABLED="true"
-$env:FIREBASE_PROJECT_ID="incursion-ringcraft"
+$env:FIREBASE_PROJECT_ID="<your-firebase-project-id>"
 $env:FIREBASE_AUTH_ENABLED="true"
 $env:FIREBASE_FIRESTORE_ENABLED="true"
-$env:GOOGLE_APPLICATION_CREDENTIALS="C:\secure\incursion-ringcraft-sa.json"
+$env:GOOGLE_APPLICATION_CREDENTIALS="<path-to-service-account.json>"
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
