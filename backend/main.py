@@ -1,7 +1,9 @@
 """FastAPI application factory and ASGI entrypoint for RingCraft (LOCAL, CLOUD, TEST)."""
 
 from __future__ import annotations
-
+import os, sys 
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
 import time
 import uuid
 
