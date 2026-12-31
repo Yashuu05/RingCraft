@@ -10,9 +10,17 @@ from typing import Any
 
 import firebase_admin
 from firebase_admin import credentials
+from google.auth.credentials import AnonymousCredentials
 
 from backend.core.config import Settings
 from backend.integrations.firebase.exceptions import FirebaseConfigError
+
+
+class _EmulatorCredential(credentials.Base):
+    """Anonymous credential for Firebase Emulator mode so ADC lookup is skipped."""
+
+    def get_credential(self):
+        return AnonymousCredentials()
 
 
 class FirebaseAppManager:
@@ -36,7 +44,7 @@ class FirebaseAppManager:
     def _load_credential(self) -> Any:
         # Emulator mode does not require production service account credentials
         if self.settings.FIRESTORE_EMULATOR_HOST or self.settings.FIREBASE_AUTH_EMULATOR_HOST:
-            return None
+            return _EmulatorCredential()
 
         cred_secret = self.settings.GOOGLE_APPLICATION_CREDENTIALS
         if cred_secret is not None:

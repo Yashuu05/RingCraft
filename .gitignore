@@ -21,3 +21,4 @@ runtime_data/
 *firebase-adminsdk*.json
 serviceAccountKey.json
 Service key.json
+firebase.js
