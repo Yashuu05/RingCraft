@@ -34,7 +34,11 @@ class Settings(BaseSettings):
     API_HOST: str = "127.0.0.1"
     API_PORT: int = Field(default=8000, ge=1, le=65535)
     CORS_ORIGINS: list[str] = Field(
-        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+        default_factory=lambda: [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://ringcraft-web.chillalyash2005.workers.dev",
+        ]
     )
     ALLOWED_HOSTS: list[str] = Field(
         default_factory=lambda: ["127.0.0.1", "localhost", "testserver"]
