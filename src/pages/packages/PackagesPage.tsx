@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   exportWorkflowPackage,
@@ -10,7 +10,10 @@ import type {
   PackageImportResponse,
   PackageInstallResponse,
 } from '../../api/packages';
+import { listProfileWorkflows } from '../../api/workflows';
+import type { LocalWorkflowSummaryRead } from '../../api/workflows';
 import AppShell from '../../components/shell/AppShell';
+import ProfilePlanSelector from '../../components/workflows/ProfilePlanSelector';
 import { useAuth } from '../../context/AuthContext';
 import {
   Badge,
@@ -26,6 +29,7 @@ import {
   Input,
   Modal,
   ProgressBar,
+  Select,
   Tabs,
   Text,
   Textarea,
@@ -38,7 +42,13 @@ interface PackagesPageProps {
 }
 
 export default function PackagesPage({ onNavigate }: PackagesPageProps) {
-  const { capabilities, localApiToken, setLocalApiToken } = useAuth();
+  const {
+    capabilities,
+    localApiToken,
+    setLocalApiToken,
+    selectedLocalProfileId,
+    setSelectedLocalProfileId,
+  } = useAuth();
   const { notify } = useToast();
 
   const [tab, setTab] = useState<'import' | 'export'>('import');
@@ -46,7 +56,7 @@ export default function PackagesPage({ onNavigate }: PackagesPageProps) {
   const [tokenDraft, setTokenDraft] = useState(localApiToken);
 
   // Import & Install state
-  const [importProfileId, setImportProfileId] = useState('');
+  const [importProfileId, setImportProfileId] = useState(selectedLocalProfileId);
   const [packageBase64, setPackageBase64] = useState('');
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: number } | null>(null);
   const [uploadStage, setUploadStage] = useState<
@@ -61,12 +71,35 @@ export default function PackagesPage({ onNavigate }: PackagesPageProps) {
   const [installed, setInstalled] = useState<PackageInstallResponse | null>(null);
 
   // Export state
-  const [exportProfileId, setExportProfileId] = useState('');
+  const [exportProfileId, setExportProfileId] = useState(selectedLocalProfileId);
+  const [localWorkflows, setLocalWorkflows] = useState<LocalWorkflowSummaryRead[]>([]);
   const [exportVersionId, setExportVersionId] = useState('');
   const [exportName, setExportName] = useState('');
   const [exportState, setExportState] = useState<ButtonAsyncState>('idle');
   const [exportError, setExportError] = useState<string | null>(null);
   const [exported, setExported] = useState<PackageExportResponse | null>(null);
+
+  const loadLocalWorkflows = useCallback(async () => {
+    if (!localApiToken || !exportProfileId) {
+      setLocalWorkflows([]);
+      setExportVersionId('');
+      return;
+    }
+    try {
+      const wfs = await listProfileWorkflows(localApiToken, exportProfileId);
+      setLocalWorkflows(wfs);
+      const firstVer = wfs.flatMap((w) => w.versions)[0]?.id ?? '';
+      setExportVersionId((prev) =>
+        wfs.some((w) => w.versions.some((v) => v.id === prev)) ? prev : firstVer,
+      );
+    } catch {
+      setLocalWorkflows([]);
+    }
+  }, [localApiToken, exportProfileId]);
+
+  useEffect(() => {
+    void loadLocalWorkflows();
+  }, [loadLocalWorkflows]);
 
   const packagesAvailable = capabilities?.capabilities?.package_import === 'available';
 
@@ -268,12 +301,21 @@ export default function PackagesPage({ onNavigate }: PackagesPageProps) {
               <CardBody>
                 {importError && <ErrorState title="Import error" message={importError} />}
                 <form className="auth-form" onSubmit={handleImport}>
-                  <Input
-                    label="Target Local Profile ID"
-                    placeholder="UserProfile UUID"
-                    value={importProfileId}
-                    onChange={(e) => setImportProfileId(e.target.value)}
-                    required
+                  <ProfilePlanSelector
+                    localToken={localApiToken}
+                    profileId={importProfileId}
+                    planId=""
+                    showPlanSelect={false}
+                    onProfileChange={(next) => {
+                      setImportProfileId(next);
+                      setExportProfileId(next);
+                      setSelectedLocalProfileId(next);
+                    }}
+                    onPlanChange={() => {}}
+                    onOpenTokenModal={() => {
+                      setTokenDraft(localApiToken);
+                      setTokenModalOpen(true);
+                    }}
                   />
                   <div className="ds-field">
                     <label className="ds-label" htmlFor="ringflow-file">
@@ -425,7 +467,16 @@ export default function PackagesPage({ onNavigate }: PackagesPageProps) {
                             <Button
                               size="sm"
                               variant="primary"
-                              onClick={() => onNavigate('/workflows')}
+                              onClick={() => {
+                                try {
+                                  if (installed.execution_plan_id) {
+                                    sessionStorage.setItem('ringcraft:selected_plan_id', installed.execution_plan_id);
+                                  }
+                                } catch {
+                                  // ignore
+                                }
+                                onNavigate('/workflows');
+                              }}
                             >
                               Open in Workflows
                             </Button>
@@ -450,20 +501,41 @@ export default function PackagesPage({ onNavigate }: PackagesPageProps) {
             <CardBody>
               {exportError && <ErrorState title="Export error" message={exportError} />}
               <form className="auth-form" onSubmit={handleExport}>
-                <Input
-                  label="Local Profile ID"
-                  placeholder="UserProfile UUID"
-                  value={exportProfileId}
-                  onChange={(e) => setExportProfileId(e.target.value)}
-                  required
+                <ProfilePlanSelector
+                  localToken={localApiToken}
+                  profileId={exportProfileId}
+                  planId=""
+                  showPlanSelect={false}
+                  onProfileChange={(next) => {
+                    setExportProfileId(next);
+                    setImportProfileId(next);
+                    setSelectedLocalProfileId(next);
+                  }}
+                  onPlanChange={() => {}}
+                  onOpenTokenModal={() => {
+                    setTokenDraft(localApiToken);
+                    setTokenModalOpen(true);
+                  }}
                 />
-                <Input
-                  label="Workflow Version ID"
-                  placeholder="WorkflowVersion UUID"
+                <Select
+                  label="Saved Local Workflow & Version"
                   value={exportVersionId}
                   onChange={(e) => setExportVersionId(e.target.value)}
+                  disabled={localWorkflows.length === 0}
                   required
-                />
+                >
+                  {localWorkflows.length === 0 ? (
+                    <option value="">No saved local workflows for this profile</option>
+                  ) : (
+                    localWorkflows.flatMap((wf) =>
+                      wf.versions.map((ver) => (
+                        <option key={ver.id} value={ver.id}>
+                          {wf.name} — v{ver.version_number} ({wf.source})
+                        </option>
+                      )),
+                    )
+                  )}
+                </Select>
                 <Input
                   label="Package Name (optional)"
                   placeholder="devsubmit_digest"

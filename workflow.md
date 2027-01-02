@@ -133,12 +133,12 @@ This is how the prototype works step-by-step from a natural-language goal to ver
 4. **Adversarial Guardrail Demo Trigger in UI:** No dedicated UI control to trigger the controlled out-of-scope deletion test (`Synthetic_Sensitive/unrelated_notes.txt` -> `POLICY_BLOCKED`, unchanged hash) during the 5-minute demo.
 5. **Measured Timing Benchmarks:** `prototype.md` §12 requires real observed manual vs. automated timings (`% time saved`, cold import `< 30s`); no benchmark script or recorded data exists yet.
 
-### B. Frontend–Backend Integration & UX Gaps
-1. **Sandbox-to-Binding Friction:** `POST /api/v1/sandbox/generate` returns `{ sandbox_id, scenario, status, entry_count }` without returning the workspace path or auto-binding it to a selected `profile_id`. Presenters currently have to find the UUID folder on disk and paste it into `ProfilePlanSelector`.
-2. **`PackagesPage` Raw UUIDs:** `PackagesPage.tsx` still requires typing raw `UserProfile UUID` and `WorkflowVersion UUID` instead of picking from `ProfilePlanSelector` and a local workflow-version dropdown.
-3. **Missing `GET /api/v1/profiles/{profile_id}/workflows` Endpoint:** Backend can list plans (`GET /profiles/{id}/plans`) and runs (`GET /runs`), but has no endpoint to list local `WorkflowDefinition` + `WorkflowVersion` records for `PackagesPage` export or re-running saved workflows.
-4. **`DashboardPage` Manual Run ID Lookup:** "Recent Run Results & Audit Log Inspector" requires pasting `run_id` and `profile_id` manually instead of auto-populating from `GET /api/v1/runs`.
-5. **Live Browser E2E Verification:** Desktop (`1440x900`) and mobile (`390x844`) visual + interactive verification has not been executed in Chrome yet.
+### B. Frontend–Backend Integration & UX Gaps (Updated after Prompt 02)
+1. **Sandbox-to-Binding Friction — RESOLVED:** \POST /api/v1/sandbox/generate\ accepts \profile_id\ and \ind_as\, automatically registering validated \workspace\ & \submissions\ \EnvironmentBinding\s (zero grants) and returning \workspace_label\ + egistered_bindings\.
+2. **\PackagesPage\ Raw UUIDs — RESOLVED:** Replaced with \ProfilePlanSelector\ and a local workflow/version \Select\ dropdown backed by \GET /api/v1/profiles/{profile_id}/workflows\.
+3. **Missing \GET /api/v1/profiles/{profile_id}/workflows\ Endpoint — RESOLVED:** Implemented with profile isolation and version summaries.
+4. **\DashboardPage\ Manual Run ID Lookup — RESOLVED:** Auto-populated from \GET /api/v1/runs\ (\workflow_name\, \pending_approvals_count\) and \GET /api/v1/profiles/{profile_id}/workflows\, plus offline \LOCAL\ mode (\FIREBASE_ENABLED=false\) via \ProtectedRoute\ + \AuthContext\.
+5. **Live Browser E2E Verification — PENDING:** Chrome remote debugging (\DevToolsActivePort\) was unavailable; pm run build\ (\	sc --noEmit && vite build\, D modules\) and **98 pytest tests** passed. Prompt 03 remains ready for synthetic inbox tools and guarded artifact preview/download.
 
 ---
 

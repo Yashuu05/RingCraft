@@ -14,7 +14,12 @@ from backend.core.exceptions import RingCraftAPIError
 from backend.core.lifecycle import get_db
 from backend.domain.enums import BindingResourceType, ProfileStatus
 from backend.models.execution_plan import ExecutionPlan
-from backend.repositories import EnvironmentBindingRepository, UserProfileRepository
+from backend.repositories import (
+    EnvironmentBindingRepository,
+    UserProfileRepository,
+    WorkflowRepository,
+    WorkflowVersionRepository,
+)
 from backend.domain.exceptions import DuplicateEntityError
 from backend.schemas.profile import (
     EnvironmentBindingCreate,
@@ -43,6 +48,29 @@ class ExecutionPlanSummaryRead(BaseModel):
     plan_hash: str
     status: str
     created_at: datetime
+
+
+class LocalWorkflowVersionSummaryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    version_number: int
+    goal_template: str
+    schema_version: str
+    content_hash: str
+    created_at: datetime
+
+
+class LocalWorkflowSummaryRead(BaseModel):
+    id: str
+    name: str
+    description: str
+    category: str
+    source: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    versions: list[LocalWorkflowVersionSummaryRead] = []
 
 
 @router.get("", response_model=list[UserProfileRead], summary="List local user profiles")
@@ -216,3 +244,37 @@ def create_profile_binding(
         ) from exc
 
     return EnvironmentBindingRead.model_validate(binding)
+
+
+@router.get(
+    "/{profile_id}/workflows",
+    response_model=list[LocalWorkflowSummaryRead],
+    summary="List local workflow definitions and versions owned by a profile",
+)
+def list_profile_workflows(
+    profile_id: str,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    x_ringcraft_profile_id: str | None = Header(default=None, alias="X-RingCraft-Profile-Id"),
+) -> list[LocalWorkflowSummaryRead]:
+    profile = _require_owned_active_profile(db, profile_id, x_ringcraft_profile_id)
+    wf_rows = WorkflowRepository(db).list_by_owner(profile.id, limit=limit, offset=offset)
+    ver_repo = WorkflowVersionRepository(db)
+    results: list[LocalWorkflowSummaryRead] = []
+    for wf in wf_rows:
+        versions = ver_repo.list_versions(wf.id)
+        results.append(
+            LocalWorkflowSummaryRead(
+                id=wf.id,
+                name=wf.name,
+                description=wf.description,
+                category=wf.category,
+                source=wf.source,
+                status=wf.status,
+                created_at=wf.created_at,
+                updated_at=wf.updated_at,
+                versions=[LocalWorkflowVersionSummaryRead.model_validate(v) for v in versions],
+            )
+        )
+    return results

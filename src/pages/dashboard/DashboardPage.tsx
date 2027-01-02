@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   createCloudWorkflow,
+  fetchLocalRuns,
   fetchMyCloudLibrary,
   fetchMyCloudWorkflows,
   fetchProvidersStatus,
@@ -21,7 +22,10 @@ import type {
   ReadinessResponse,
   SandboxGenerateResponse,
   WorkflowRunDetail,
+  WorkflowRunSummaryRead,
 } from '../../api/dashboard';
+import { listProfileWorkflows } from '../../api/workflows';
+import type { LocalWorkflowSummaryRead } from '../../api/workflows';
 import {
   ArrowRightIcon,
   GlobeIcon,
@@ -30,6 +34,7 @@ import {
   SlidersIcon,
 } from '../../components/Icons';
 import AppShell from '../../components/shell/AppShell';
+import ProfilePlanSelector from '../../components/workflows/ProfilePlanSelector';
 import { useAuth } from '../../context/AuthContext';
 import {
   Badge,
@@ -67,6 +72,8 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     capabilities,
     localApiToken,
     setLocalApiToken,
+    selectedLocalProfileId,
+    setSelectedLocalProfileId,
   } = useAuth();
   const { notify } = useToast();
 
@@ -94,9 +101,10 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [newWfDesc, setNewWfDesc] = useState('');
   const [creatingWf, setCreatingWf] = useState(false);
 
-  // Run Inspector (real run lookup + paginated logs)
-  const [runIdInput, setRunIdInput] = useState('');
-  const [profileIdInput, setProfileIdInput] = useState('');
+  // Run Inspector & Local History (real run lookup + paginated logs)
+  const [recentRuns, setRecentRuns] = useState<WorkflowRunSummaryRead[]>([]);
+  const [localWorkflows, setLocalWorkflows] = useState<LocalWorkflowSummaryRead[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [runLoading, setRunLoading] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [runDetail, setRunDetail] = useState<WorkflowRunDetail | null>(null);
@@ -167,6 +175,35 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     };
   }, [cloudReady, myWorkflows.length, library.length, publicWorkflows.length, providers]);
 
+  const loadLocalActivity = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!localEnabled || !localApiToken || !selectedLocalProfileId) {
+        setRecentRuns([]);
+        setLocalWorkflows([]);
+        return;
+      }
+      setHistoryLoading(true);
+      try {
+        const [runsRes, wfRes] = await Promise.allSettled([
+          fetchLocalRuns(localApiToken, selectedLocalProfileId, 15, signal),
+          listProfileWorkflows(localApiToken, selectedLocalProfileId, signal),
+        ]);
+        if (signal?.aborted) return;
+        if (runsRes.status === 'fulfilled') setRecentRuns(runsRes.value);
+        if (wfRes.status === 'fulfilled') setLocalWorkflows(wfRes.value);
+      } finally {
+        if (!signal?.aborted) setHistoryLoading(false);
+      }
+    },
+    [localEnabled, localApiToken, selectedLocalProfileId],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadLocalActivity(controller.signal);
+    return () => controller.abort();
+  }, [loadLocalActivity]);
+
   const handleGenerateSandbox = async () => {
     if (!localApiToken) {
       setTokenModalOpen(true);
@@ -175,12 +212,19 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     if (sandboxState === 'loading') return;
     setSandboxState('loading');
     try {
-      const res = await generateSyntheticSandbox(localApiToken, scenario);
+      const res = await generateSyntheticSandbox(
+        localApiToken,
+        scenario,
+        selectedLocalProfileId || undefined,
+        'workspace',
+      );
       setLastSandbox(res);
       setSandboxState('success');
       notify({
         title: `Sandbox created (${res.scenario})`,
-        description: `${res.entry_count} synthetic entries ready.`,
+        description: res.registered_bindings?.length
+          ? `${res.entry_count} entries · auto-bound ${res.registered_bindings.map((b) => b.binding_key).join(', ')}.`
+          : `${res.entry_count} synthetic entries ready.`,
         tone: 'ok',
       });
     } catch (err) {
@@ -302,13 +346,11 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     }
   };
 
-  const handleInspectRun = async (e: FormEvent) => {
-    e.preventDefault();
+  const inspectSpecificRun = async (targetRunId: string, targetProfileId: string) => {
     if (!localApiToken) {
       setTokenModalOpen(true);
       return;
     }
-    if (!runIdInput.trim() || !profileIdInput.trim()) return;
 
     runAbortRef.current?.abort();
     const controller = new AbortController();
@@ -320,11 +362,11 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
     try {
       const [detail, logs] = await Promise.all([
-        fetchRunDetail(localApiToken, runIdInput.trim(), profileIdInput.trim(), controller.signal),
+        fetchRunDetail(localApiToken, targetRunId, targetProfileId, controller.signal),
         fetchRunAuditLogs(
           localApiToken,
-          runIdInput.trim(),
-          profileIdInput.trim(),
+          targetRunId,
+          targetProfileId,
           10,
           0,
           controller.signal,
@@ -485,9 +527,21 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
             <CardBody>
               <div style={{ display: 'grid', gap: '1rem' }}>
                 <Text variant="muted">
-                  Create an isolated synthetic workspace in <CodeText>runtime_data/sandboxes</CodeText> to
-                  test normal, mutated-folder, or policy-block scenarios safely.
+                  Create an isolated synthetic workspace in <CodeText>runtime_data/sandboxes</CodeText> and
+                  automatically register verified local bindings for the selected profile (zero permissions granted).
                 </Text>
+                <ProfilePlanSelector
+                  localToken={localApiToken}
+                  profileId={selectedLocalProfileId}
+                  planId=""
+                  showPlanSelect={false}
+                  onProfileChange={setSelectedLocalProfileId}
+                  onPlanChange={() => {}}
+                  onOpenTokenModal={() => {
+                    setTokenDraft(localApiToken);
+                    setTokenModalOpen(true);
+                  }}
+                />
                 <div className="dash-inline-form">
                   <Select
                     label="Test scenario"
@@ -516,14 +570,22 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
                 {lastSandbox && (
                   <div className="auth-notice auth-notice--ok">
-                    <div>
-                      <Badge tone="ok">{lastSandbox.status}</Badge>{' '}
-                      <CodeText>{lastSandbox.sandbox_id}</CodeText>
+                    <div className="auth-row-between">
+                      <div>
+                        <Badge tone="ok">{lastSandbox.status}</Badge>{' '}
+                        <strong>{lastSandbox.workspace_label || lastSandbox.sandbox_id}</strong>
+                      </div>
+                      <span>{lastSandbox.entry_count} entries</span>
                     </div>
-                    <p>
-                      Scenario <strong>{lastSandbox.scenario}</strong> created with{' '}
-                      <strong>{lastSandbox.entry_count}</strong> synthetic entries.
-                    </p>
+                    {lastSandbox.registered_bindings && lastSandbox.registered_bindings.length > 0 && (
+                      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
+                        {lastSandbox.registered_bindings.map((b) => (
+                          <Badge key={b.binding_id} tone="info" dot>
+                            {b.binding_key}: {b.display_label}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -772,49 +834,94 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
           </Card>
         </section>
 
-        {/* 5. Recent Run Results & Audit Log Inspector */}
+        {/* 5. Recent Run Results & Saved Local Workflows */}
         <section className="dash-two-col" aria-label="Run inspector and shortcuts">
           <Card>
             <CardHeader>
-              <Text variant="eyebrow">Execution & Audit History</Text>
-              <Heading as="h2" size="h4">
-                Inspect a Workflow Run
-              </Heading>
+              <div className="auth-row-between">
+                <div>
+                  <Text variant="eyebrow">Execution & Audit History</Text>
+                  <Heading as="h2" size="h4">
+                    Recent Local Runs ({recentRuns.length})
+                  </Heading>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => void loadLocalActivity()} disabled={historyLoading}>
+                  {historyLoading ? 'Refreshing…' : 'Refresh'}
+                </Button>
+              </div>
             </CardHeader>
             <CardBody>
-              <form className="dash-inline-form" onSubmit={handleInspectRun}>
-                <Input
-                  label="Run ID"
-                  placeholder="UUID of workflow run"
-                  value={runIdInput}
-                  onChange={(e) => setRunIdInput(e.target.value)}
-                  required
+              {recentRuns.length === 0 ? (
+                <EmptyState
+                  title="No local runs yet"
+                  description="Select a local profile, generate a plan in Agent Console, and execute it to inspect logs, reports, and rollback here."
+                  action={
+                    <Button size="sm" variant="primary" onClick={() => onNavigate('/agents')}>
+                      Open Agent Console
+                    </Button>
+                  }
                 />
-                <Input
-                  label="Profile ID"
-                  placeholder="Local profile UUID"
-                  value={profileIdInput}
-                  onChange={(e) => setProfileIdInput(e.target.value)}
-                  required
-                />
-                <Button
-                  type="submit"
-                  variant="subtle"
-                  asyncState={runLoading ? 'loading' : 'idle'}
-                  loadingLabel="Fetching…"
-                >
-                  Inspect
-                </Button>
-              </form>
+              ) : (
+                <div style={{ display: 'grid', gap: '0.6rem' }}>
+                  {recentRuns.slice(0, 6).map((r) => (
+                    <div
+                      key={r.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        padding: '0.65rem 0.8rem',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--line)',
+                        background: 'var(--mist)',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: 'block', fontSize: 'var(--text-sm)' }}>
+                          {r.workflow_name || 'Workflow'}
+                        </strong>
+                        <span className="ds-text--caption">
+                          {r.started_at ? new Date(r.started_at).toLocaleString() : 'Pending start'}
+                          {r.pending_approvals_count > 0 ? ` · ${r.pending_approvals_count} HITL pending` : ''}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+                        <Badge
+                          tone={
+                            r.status === 'COMPLETED'
+                              ? 'ok'
+                              : r.status === 'AWAITING_APPROVAL'
+                                ? 'ask'
+                                : r.status === 'FAILED'
+                                  ? 'stop'
+                                  : 'info'
+                          }
+                        >
+                          {r.status}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="subtle"
+                          onClick={() => void inspectSpecificRun(r.id, r.profile_id)}
+                        >
+                          {runLoading ? '…' : 'Logs'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => onNavigate(`/workflows?run_id=${encodeURIComponent(r.id)}`)}
+                        >
+                          Open
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div style={{ marginTop: '1rem' }}>
                 {runError && <ErrorState title="Run lookup failed" message={runError} />}
-                {!runError && !runDetail && (
-                  <EmptyState
-                    title="No run selected"
-                    description="Enter a local run_id and profile_id to inspect step execution status, pending HITL approvals, and paginated English/Hindi audit logs."
-                  />
-                )}
                 {runDetail && (
                   <div className="dash-run-summary">
                     <div className="auth-row-between">
@@ -852,6 +959,19 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
                         Load more logs
                       </Button>
                     )}
+                  </div>
+                )}
+                {localWorkflows.length > 0 && (
+                  <div style={{ marginTop: '1rem', display: 'grid', gap: '0.4rem' }}>
+                    <Text variant="eyebrow">Saved Local Workflows ({localWorkflows.length})</Text>
+                    {localWorkflows.slice(0, 4).map((wf) => (
+                      <div key={wf.id} className="auth-row-between" style={{ fontSize: 'var(--text-xs)' }}>
+                        <span>
+                          <strong>{wf.name}</strong> ({wf.source})
+                        </span>
+                        <Badge tone="neutral">{wf.status}</Badge>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

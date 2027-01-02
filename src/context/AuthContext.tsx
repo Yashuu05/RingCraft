@@ -72,6 +72,9 @@ interface AuthContextValue {
   capabilities: CapabilitiesResponse | null;
   localApiToken: string;
   setLocalApiToken: (token: string) => void;
+  selectedLocalProfileId: string;
+  setSelectedLocalProfileId: (profileId: string) => void;
+  isLocalOfflineMode: boolean;
   sessionMessage: string | null;
   onboardingComplete: boolean;
   markOnboardingComplete: () => void;
@@ -98,6 +101,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<CloudProfileRead | null>(null);
   const [capabilities, setCapabilities] = useState<CapabilitiesResponse | null>(null);
   const [localApiToken, setLocalApiToken] = useState('');
+  const [selectedLocalProfileId, setSelectedLocalProfileIdState] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('ringcraft:selected_profile_id') || '';
+    } catch {
+      return '';
+    }
+  });
+  const setSelectedLocalProfileId = useCallback((nextId: string) => {
+    setSelectedLocalProfileIdState(nextId);
+    try {
+      if (nextId) {
+        sessionStorage.setItem('ringcraft:selected_profile_id', nextId);
+      } else {
+        sessionStorage.removeItem('ringcraft:selected_profile_id');
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
   const [onboardingComplete, setOnboardingComplete] = useState(false);
 
@@ -329,6 +351,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus(isFirebaseWebConfigured ? 'unauthenticated' : 'unconfigured');
   };
 
+  const isLocalOfflineMode =
+    capabilities?.app_mode !== 'CLOUD' &&
+    (status === 'unconfigured' || capabilities?.capabilities?.firebase_authentication === 'not_available');
+
   return (
     <AuthContext.Provider
       value={{
@@ -338,6 +364,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         capabilities,
         localApiToken,
         setLocalApiToken,
+        selectedLocalProfileId,
+        setSelectedLocalProfileId,
+        isLocalOfflineMode,
         sessionMessage,
         onboardingComplete,
         markOnboardingComplete,

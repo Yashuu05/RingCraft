@@ -9,15 +9,16 @@ interface ProtectedRouteProps {
 }
 
 export default function ProtectedRoute({ onNavigate, children }: ProtectedRouteProps) {
-  const { status } = useAuth();
+  const { status, isLocalOfflineMode } = useAuth();
 
   useEffect(() => {
+    if (isLocalOfflineMode) return;
     if (status === 'unauthenticated' || status === 'session_expired' || status === 'unconfigured') {
       onNavigate('/login', true);
     }
-  }, [status, onNavigate]);
+  }, [status, isLocalOfflineMode, onNavigate]);
 
-  if (status === 'initializing') {
+  if (status === 'initializing' && !isLocalOfflineMode) {
     return (
       <div className="container" style={{ paddingBlock: '5rem', maxWidth: '36rem' }}>
         <SkeletonCard />
@@ -25,7 +26,7 @@ export default function ProtectedRoute({ onNavigate, children }: ProtectedRouteP
     );
   }
 
-  if (status !== 'authenticated') {
+  if (status !== 'authenticated' && !isLocalOfflineMode) {
     return null;
   }
 

@@ -10,7 +10,14 @@ from sqlalchemy.orm import Session
 from backend.core.api_security import require_local_api_auth
 from backend.core.config import Settings, get_settings
 from backend.core.lifecycle import get_db
-from backend.repositories import WorkflowRunRepository
+from backend.domain.enums import HITLApprovalStatus
+from backend.models.hitl_approval import HITLApproval
+from backend.repositories import (
+    WorkflowRepository,
+    WorkflowRunRepository,
+    WorkflowVersionRepository,
+)
+from sqlalchemy import select
 from backend.schemas.approval import HITLApprovalRead
 from backend.schemas.execution import (
     RunApprovalDecisionRequest,
@@ -49,9 +56,11 @@ class WorkflowRunSummaryRead(BaseModel):
 
     id: str
     workflow_version_id: str
+    workflow_name: str = ""
     execution_plan_id: str
     profile_id: str
     status: str
+    pending_approvals_count: int = 0
     started_at: datetime | None = None
     completed_at: datetime | None = None
 
@@ -64,7 +73,36 @@ def list_workflow_runs(
     db: Session = Depends(get_db),
 ) -> list[WorkflowRunSummaryRead]:
     rows = WorkflowRunRepository(db).list_runs(profile_id=profile_id, limit=limit, offset=offset)
-    return [WorkflowRunSummaryRead.model_validate(r) for r in rows]
+    ver_repo = WorkflowVersionRepository(db)
+    wf_repo = WorkflowRepository(db)
+    results: list[WorkflowRunSummaryRead] = []
+    for r in rows:
+        ver = ver_repo.get_version(r.workflow_version_id)
+        wf = wf_repo.get_by_id(ver.workflow_id) if ver else None
+        pending_count = len(
+            list(
+                db.scalars(
+                    select(HITLApproval).where(
+                        HITLApproval.workflow_run_id == r.id,
+                        HITLApproval.status == HITLApprovalStatus.PENDING.value,
+                    )
+                )
+            )
+        )
+        results.append(
+            WorkflowRunSummaryRead(
+                id=r.id,
+                workflow_version_id=r.workflow_version_id,
+                workflow_name=wf.name if wf else "Workflow",
+                execution_plan_id=r.execution_plan_id,
+                profile_id=r.profile_id,
+                status=r.status,
+                pending_approvals_count=pending_count,
+                started_at=r.started_at,
+                completed_at=r.completed_at,
+            )
+        )
+    return results
 
 
 @router.post("", response_model=WorkflowRunDetailResponse, status_code=status.HTTP_201_CREATED)

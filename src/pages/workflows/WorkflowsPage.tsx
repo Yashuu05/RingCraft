@@ -52,11 +52,23 @@ interface WorkflowsPageProps {
 const POLLING_STATUSES = new Set(['PENDING', 'RUNNING']);
 
 export default function WorkflowsPage({ onNavigate }: WorkflowsPageProps) {
-  const { capabilities, localApiToken, setLocalApiToken } = useAuth();
+  const {
+    capabilities,
+    localApiToken,
+    setLocalApiToken,
+    selectedLocalProfileId,
+    setSelectedLocalProfileId,
+  } = useAuth();
   const { notify } = useToast();
 
-  const [profileId, setProfileId] = useState('');
-  const [planId, setPlanId] = useState('');
+  const [profileId, setProfileId] = useState(selectedLocalProfileId);
+  const [planId, setPlanId] = useState(() => {
+    try {
+      return sessionStorage.getItem('ringcraft:selected_plan_id') || '';
+    } catch {
+      return '';
+    }
+  });
   const [formErrors, setFormErrors] = useState<{ profileId?: string; planId?: string }>({});
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const [tokenDraft, setTokenDraft] = useState(localApiToken);
@@ -72,6 +84,25 @@ export default function WorkflowsPage({ onNavigate }: WorkflowsPageProps) {
   const pollTimerRef = useRef<number | null>(null);
 
   const localAvailable = capabilities?.capabilities?.dry_run === 'available';
+
+  useEffect(() => {
+    if (selectedLocalProfileId && selectedLocalProfileId !== profileId) {
+      setProfileId(selectedLocalProfileId);
+    }
+  }, [selectedLocalProfileId, profileId]);
+
+  useEffect(() => {
+    if (!localApiToken || !profileId) return;
+    const params = new URLSearchParams(window.location.search);
+    const qRunId = params.get('run_id');
+    if (qRunId && (!runDetail || runDetail.run_id !== qRunId)) {
+      getWorkflowRun(localApiToken, qRunId, profileId)
+        .then((detail) => setRunDetail(detail))
+        .catch(() => {
+          // Ignore stale query run_id
+        });
+    }
+  }, [localApiToken, profileId, runDetail]);
 
   useEffect(() => {
     if (!runDetail || !localApiToken || !POLLING_STATUSES.has(runDetail.status)) {
@@ -308,13 +339,21 @@ export default function WorkflowsPage({ onNavigate }: WorkflowsPageProps) {
                     planId={planId}
                     onProfileChange={(next) => {
                       setProfileId(next);
+                      setSelectedLocalProfileId(next);
                       setPreview(null);
                       setRunDetail(null);
                       setVerification(null);
                       setReport(null);
                       setLogs([]);
                     }}
-                    onPlanChange={setPlanId}
+                    onPlanChange={(next) => {
+                      setPlanId(next);
+                      try {
+                        if (next) sessionStorage.setItem('ringcraft:selected_plan_id', next);
+                      } catch {
+                        // ignore
+                      }
+                    }}
                     onOpenTokenModal={() => {
                       setTokenDraft(localApiToken);
                       setTokenModalOpen(true);

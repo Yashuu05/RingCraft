@@ -41,11 +41,33 @@ export interface CloudLibraryEntry {
   added_at: string | null;
 }
 
+export interface RegisteredSandboxBinding {
+  binding_id: string;
+  binding_key: string;
+  display_label: string;
+  resource_type: string;
+  verification_status: string;
+}
+
 export interface SandboxGenerateResponse {
   sandbox_id: string;
   scenario: 'normal' | 'mutated' | 'security';
   status: string;
   entry_count: number;
+  workspace_label?: string;
+  registered_bindings?: RegisteredSandboxBinding[];
+}
+
+export interface WorkflowRunSummaryRead {
+  id: string;
+  workflow_version_id: string;
+  workflow_name: string;
+  execution_plan_id: string;
+  profile_id: string;
+  status: string;
+  pending_approvals_count: number;
+  started_at: string | null;
+  completed_at: string | null;
 }
 
 export interface RunStepStatus {
@@ -198,12 +220,29 @@ export async function importPublicWorkflowVersion(
 export function generateSyntheticSandbox(
   localToken: string,
   scenario: 'normal' | 'mutated' | 'security',
+  profileId?: string,
+  bindAs = 'workspace',
 ): Promise<SandboxGenerateResponse> {
   return apiRequest<SandboxGenerateResponse>('/sandbox/generate', {
     method: 'POST',
     localToken,
-    body: { scenario },
+    body: profileId ? { scenario, profile_id: profileId, bind_as: bindAs } : { scenario },
     baseUrl: LOCAL_API_BASE_URL,
+  });
+}
+
+export function fetchLocalRuns(
+  localToken: string,
+  profileId?: string,
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<WorkflowRunSummaryRead[]> {
+  const qs = new URLSearchParams({ limit: String(limit) });
+  if (profileId) qs.set('profile_id', profileId);
+  return apiRequest<WorkflowRunSummaryRead[]>(`/runs?${qs.toString()}`, {
+    localToken,
+    baseUrl: LOCAL_API_BASE_URL,
+    signal,
   });
 }
 

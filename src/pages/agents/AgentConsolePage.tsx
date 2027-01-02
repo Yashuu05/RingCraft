@@ -77,12 +77,24 @@ const EXAMPLE_GOALS = [
 ];
 
 export default function AgentConsolePage({ onNavigate }: AgentConsolePageProps) {
-  const { capabilities, localApiToken, setLocalApiToken } = useAuth();
+  const {
+    capabilities,
+    localApiToken,
+    setLocalApiToken,
+    selectedLocalProfileId,
+    setSelectedLocalProfileId,
+  } = useAuth();
   const { notify } = useToast();
 
   const [mode, setMode] = useState<'initiate' | 'history'>('initiate');
-  const [profileId, setProfileId] = useState('');
-  const [planId, setPlanId] = useState('');
+  const [profileId, setProfileId] = useState(selectedLocalProfileId);
+  const [planId, setPlanId] = useState(() => {
+    try {
+      return sessionStorage.getItem('ringcraft:selected_plan_id') || '';
+    } catch {
+      return '';
+    }
+  });
   const [plansRefreshKey, setPlansRefreshKey] = useState(0);
   const [profileBindings, setProfileBindings] = useState<EnvironmentBindingRead[]>([]);
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
@@ -606,6 +618,7 @@ export default function AgentConsolePage({ onNavigate }: AgentConsolePageProps) 
                     onBindingsLoaded={setProfileBindings}
                     onProfileChange={(next) => {
                       setProfileId(next);
+                      setSelectedLocalProfileId(next);
                       setPreview(null);
                       setRunDetail(null);
                       setVerification(null);
@@ -614,7 +627,14 @@ export default function AgentConsolePage({ onNavigate }: AgentConsolePageProps) 
                       setGenerateResult(null);
                       setGenerateError(null);
                     }}
-                    onPlanChange={setPlanId}
+                    onPlanChange={(next) => {
+                      setPlanId(next);
+                      try {
+                        if (next) sessionStorage.setItem('ringcraft:selected_plan_id', next);
+                      } catch {
+                        // ignore
+                      }
+                    }}
                     onOpenTokenModal={() => {
                       setTokenDraft(localApiToken);
                       setTokenModalOpen(true);

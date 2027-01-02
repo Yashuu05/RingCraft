@@ -589,3 +589,40 @@ export function replanExecutionPlan(
     signal,
   });
 }
+
+export interface LocalWorkflowVersionSummaryRead {
+  id: string;
+  version_number: number;
+  goal_template: string;
+  schema_version: string;
+  content_hash: string;
+  created_at: string;
+}
+
+export interface LocalWorkflowSummaryRead {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  source: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  versions: LocalWorkflowVersionSummaryRead[];
+}
+
+export function listProfileWorkflows(
+  localToken: string,
+  profileId: string,
+  signal?: AbortSignal,
+): Promise<LocalWorkflowSummaryRead[]> {
+  return apiRequest<LocalWorkflowSummaryRead[]>(
+    `/profiles/${encodeURIComponent(profileId)}/workflows`,
+    {
+      method: 'GET',
+      localToken,
+      baseUrl: LOCAL_API_BASE_URL,
+      signal,
+    },
+  );
+}
