@@ -50,9 +50,9 @@ from backend.workflow.tool_registry import (
 load_dotenv()
 
 # Preferred LLM provider fallback order: groq > gemini > ollama
-GROQ_MODEL = "openai/gpt-oss-120b"
-GEMINI_MODEL = "gemini-3.6-flash"
-OLLAMA_MODEL = "qwen3:8b"
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 
 
 class RingflowAgents:

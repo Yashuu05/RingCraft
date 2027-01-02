@@ -206,7 +206,10 @@ def get_llm_planner() -> Callable[[str], DynamicPlanProposal]:
 
         for model in models:
             try:
-                structured = model.with_structured_output(DynamicPlanProposal)
+                if type(model).__name__ == "ChatGroq":
+                    structured = model.with_structured_output(DynamicPlanProposal, method="json_schema")
+                else:
+                    structured = model.with_structured_output(DynamicPlanProposal)
                 result = structured.invoke(prompt)
                 if isinstance(result, DynamicPlanProposal):
                     return result

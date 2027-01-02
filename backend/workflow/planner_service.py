@@ -40,9 +40,11 @@ class PlannerOutcome(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
-def _resolve_symbolic_value(value: Any, context: SecurityContext) -> Any:
+def _resolve_symbolic_value(value: Any, context: SecurityContext, *, key_name: str = "") -> Any:
     """Resolve `{binding_key}` placeholders into concrete local paths from SecurityContext."""
     if isinstance(value, str):
+        if key_name in ("content", "pattern"):
+            return value
         def _sub(match: re.Match[str]) -> str:
             key = match.group(1)
             binding = context.allowed_resource_bindings.get(key)
@@ -52,9 +54,9 @@ def _resolve_symbolic_value(value: Any, context: SecurityContext) -> Any:
 
         return _PLACEHOLDER_RE.sub(_sub, value)
     if isinstance(value, list):
-        return [_resolve_symbolic_value(v, context) for v in value]
+        return [_resolve_symbolic_value(v, context, key_name=key_name) for v in value]
     if isinstance(value, dict):
-        return {k: _resolve_symbolic_value(v, context) for k, v in value.items()}
+        return {k: _resolve_symbolic_value(v, context, key_name=str(k)) for k, v in value.items()}
     return value
 
 
@@ -82,13 +84,21 @@ class DynamicPlannerService:
         scanner_result: ScannerResult,
     ) -> str:
         """Build a sanitised prompt containing symbolic inventory and available 14 tools."""
+        tool_params = {
+            name: list(schema.model_fields.keys())
+            for name, schema in sorted(TOOL_INPUT_SCHEMAS.items())
+        }
         return (
             f"User Goal: {user_goal}\n"
-            f"Available Tools: {sorted(TOOL_INPUT_SCHEMAS.keys())}\n"
+            f"Tool Parameter Schemas: {json.dumps(tool_params)}\n"
             f"Symbolic Bindings: {json.dumps(scanner_result.inventory.environment_bindings)}\n"
             f"Discovered Artifacts: {json.dumps(scanner_result.inventory.project_artifacts)}\n"
             f"Resolved Inputs: {json.dumps([r.model_dump() for r in scanner_result.resolved_inputs])}\n"
-            "Return a structured DynamicPlanProposal using `{binding_key}` placeholders."
+            "Rules:\n"
+            "- Return a structured DynamicPlanProposal.\n"
+            "- In `parameters`, use `{binding_key}/relative/path` placeholders ONLY in path fields, and exact field names from Tool Parameter Schemas.\n"
+            "- Do NOT use `{...}` placeholders inside `content` strings.\n"
+            "- In `resource_references`, include ONLY bare binding keys (e.g. `[\"workspace\"]`), NOT file paths or braces."
         )
 
     def generate_and_persist_plan(
@@ -134,11 +144,14 @@ class DynamicPlannerService:
                 validation_errors.append(f"Unsupported action '{step.action}' in step '{step.step_key}'.")
                 continue
 
-            for ref in step.resource_references:
+            normalized_refs: list[str] = []
+            for raw_ref in step.resource_references:
+                ref = raw_ref.strip().strip("{}")
                 if ref not in context.allowed_resource_bindings:
-                    validation_errors.append(f"Invalid resource reference '{ref}' in step '{step.step_key}'.")
+                    validation_errors.append(f"Invalid resource reference '{raw_ref}' in step '{step.step_key}'.")
                 else:
                     used_bindings.add(ref)
+                    normalized_refs.append(ref)
 
             try:
                 resolved_params = _resolve_symbolic_value(step.parameters, context)
@@ -152,7 +165,7 @@ class DynamicPlannerService:
                     action_identifier=step.action,
                     step_key=step.step_key,
                     parameters=resolved_params,
-                    resource_references=step.resource_references,
+                    resource_references=normalized_refs,
                 ),
                 context.allowed_resource_bindings,
             )
@@ -161,7 +174,7 @@ class DynamicPlannerService:
                 continue
 
             for op in spec.required_operations:
-                for ref in step.resource_references:
+                for ref in normalized_refs:
                     perm_entry = {
                         "resource_reference": ref,
                         "operation": op.value,
@@ -180,7 +193,7 @@ class DynamicPlannerService:
                     sequence_number=step.sequence_number,
                     action=step.action,
                     parameters=resolved_params,
-                    resource_references=list(step.resource_references),
+                    resource_references=normalized_refs,
                     dependency_keys=list(step.dependency_keys),
                     reasoning_summary=step.reasoning_summary,
                     risk_level=spec.risk_level,
